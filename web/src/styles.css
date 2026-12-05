@@ -299,3 +299,8 @@ button:disabled{opacity:.55;cursor:default}
 #main.cube-new{background:var(--bg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 /* Instance de démonstration (APP_DEMO=1) : bandeau permanent, dans le flux (ne cache rien) */
 .demo-band{flex:none;margin:calc(4px + env(safe-area-inset-top,0px)) 0 0;padding:6px 12px;border-radius:10px;text-align:center;font-size:14px;font-weight:700;color:var(--vacfg);background:var(--vacbg);border:1.5px dashed var(--vac)}
+/* Démo : compte de démonstration sur l'écran de connexion */
+.democard{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:var(--vacbg);border:1.5px dashed var(--vac)}
+.demorow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.demomail{font-size:17px;font-weight:700;color:var(--vacfg);user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.democard .btn{height:44px;flex:none}

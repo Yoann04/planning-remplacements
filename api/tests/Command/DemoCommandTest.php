@@ -121,6 +121,6 @@ final class DemoCommandTest extends ApiTestCase
     public function testHealthSaysItIsADemo(): void
     {
         $r = $this->api('GET', '/api/health');
-        self::assertSame(['status' => 'ok', 'demo' => true], $r);
+        self::assertSame(['status' => 'ok', 'demo' => true, 'demoEmail' => 'demo@planning.test'], $r);
     }
 }

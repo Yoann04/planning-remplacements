@@ -18,11 +18,16 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api')]
 final class AccountController extends ApiController
 {
-    /** Public. demo = instance de démonstration (bandeau « Démo : données fictives » affiché par le front). */
+    /**
+     * Public. demo = instance de démonstration (bandeau « Démo : données fictives ») ; sur une démo seulement,
+     * demoEmail = adresse du compte de démo, affichée sur l'écran de connexion pour la copier.
+     */
     #[Route('/health', methods: ['GET'])]
-    public function health(#[Autowire('%env(bool:APP_DEMO)%')] bool $demo): JsonResponse
-    {
-        return $this->json(['status' => 'ok', 'demo' => $demo]);
+    public function health(
+        #[Autowire('%env(bool:APP_DEMO)%')] bool $demo,
+        #[Autowire('%env(default::DEMO_EMAIL)%')] ?string $demoEmail,
+    ): JsonResponse {
+        return $this->json(['status' => 'ok', 'demo' => $demo] + ($demo && $demoEmail ? ['demoEmail' => mb_strtolower(trim($demoEmail))] : []));
     }
 
     /** Tout le planning de l'utilisatrice connectée (chargé à l'ouverture de l'application). */
