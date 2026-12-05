@@ -113,6 +113,9 @@ Réglages dans le `.env.local` du serveur (jamais dans git) : `MAILER_DSN` (SMTP
 `smtp://<boîte>:<mot de passe>@smtp-<compte>.alwaysdata.net:587`) et `MAILER_FROM` (adresse d'envoi). Sans eux, aucun e-mail
 ne part (`null://null` par défaut). La démo n'envoie rien.
 
+En production : boîte d'envoi `projetplanning@alwaysdata.net`, tâche planifiée AlwaysData quotidienne à 7 h. Après tout
+changement du `.env.local`, relancer `composer dump-env prod` puis `php bin/console cache:clear --env=prod`.
+
 ## Instance de démonstration
 
 Une copie de l'application avec **sa propre base** et des **données fictives**, pour montrer le projet sans exposer
