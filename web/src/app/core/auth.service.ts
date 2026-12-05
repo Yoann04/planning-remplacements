@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-const KEY = 'planning.token';
+const KEY = environment.storageKey;
 
 /**
  * Jeton JWT. « Rester connectée » : le jeton est gardé dans localStorage (survit à la fermeture de l'appli) ;
