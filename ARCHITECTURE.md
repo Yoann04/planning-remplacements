@@ -27,7 +27,7 @@ la **simplicité** et la **justesse des règles**, pas la montée en charge.
 | `Service/` | Les règles : `PlanningService` (jours et repos), `CabinetService`, `NoteService`, `EventService` (rendez-vous perso), `StatsService`, `UndoService`, `PlanningSnapshot`. |
 | `Repository/` | Requêtes, toujours filtrées par propriétaire (`findOwned`). |
 | `EventSubscriber/ApiExceptionSubscriber` | Toute erreur `/api` devient `{"error": "message en français"}` avec le bon code (422, 404…). |
-| `Command/` | `app:user:create` (pas d'inscription publique), `app:holidays:import`, `app:demo:seed` / `app:demo:reset` (instance de démo seulement, `APP_DEMO=1`). |
+| `Command/` | `app:user:create` (pas d'inscription publique), `app:holidays:import`, `app:contracts:remind` (e-mails de fin de contrat, tâche quotidienne), `app:demo:seed` / `app:demo:reset` (instance de démo seulement, `APP_DEMO=1`). |
 
 ### Règles métier (dans `PlanningService`)
 
@@ -40,6 +40,8 @@ la **simplicité** et la **justesse des règles**, pas la montée en charge.
 - **Cabinet en veille** (`Cabinet::active = false`, remplacement terminé) : il ne reçoit plus de nouveau jour (422), y compris
   en y déplaçant un jour d'un autre cabinet ; ses jours déjà placés restent modifiables et supprimables, et comptent toujours
   dans les compteurs. Mise en veille et réactivation par `PUT /api/cabinets/{id}/active`, annulables. Rien n'est supprimé.
+- **Fin de contrat** (`Nurse::contractEnd`, facultative) : `PUT /api/nurses/{id}/contract`, annulable. Rappel 5 jours avant :
+  dans l'application (front) et par e-mail (`app:contracts:remind`, une fois par date de fin grâce à `contractRemindedFor`).
 - **Rendez-vous perso** (`PersonalEvent` : date, journée / matin / après-midi, texte, « RDV perso » par défaut) : simple information.
   Plusieurs par jour, aucune interaction avec les jours de cabinet ni les repos (rien n'est refusé ni retiré), hors compteurs.
   `POST /api/events` (plusieurs dates), `PUT` / `DELETE /api/events/{id}`, tous annulables.
@@ -113,6 +115,6 @@ Migration MySQL / MariaDB (`migrations/Version20261113000000.php`). Index `(owne
 
 ## Tests
 
-- API : 45 tests PHPUnit (fonctionnels via HTTP + unitaires), base SQLite recréée à chaque lancement, horloge figée au 15/11/2026 pour tester « faits / prévus ».
+- API : 50 tests PHPUnit (fonctionnels via HTTP + unitaires), base SQLite recréée à chaque lancement, horloge figée au 15/11/2026 pour tester « faits / prévus ».
   La migration elle-même est vérifiée à la main sur MySQL (les tests construisent le schéma depuis les entités).
-- Front : 30 tests Vitest sur les fonctions pures.
+- Front : 37 tests Vitest sur les fonctions pures.

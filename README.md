@@ -89,16 +89,29 @@ front et API sont vus sur la même origine, comme en production.
 cd api && php bin/phpunit
 ```
 
-45 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
+50 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
 règles repos / cabinet, annulation, suppression en cascade, compteurs, pense-bêtes d'un cabinet,
-cabinets en veille, rendez-vous perso, commandes de démo. Base SQLite jetable (`.env.test`).
+cabinets en veille, rendez-vous perso, fins de contrat et e-mails de rappel, commandes de démo. Base SQLite jetable (`.env.test`).
 
 ```bash
 npm --prefix web test -- --watch=false
 ```
 
-30 tests Vitest sur les fonctions pures : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
+37 tests Vitest sur les fonctions pures : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
 dates en français, regroupement des pense-bêtes d'un cabinet, choix d'ajout sans les cabinets en veille, légende, balayage (seuils, bords, mode ajout), repère et texte des rendez-vous perso.
+
+## Rappels de fin de contrat
+
+Chaque infirmière peut avoir une date de fin de contrat (fiche d'un cabinet → section « Contrats »). Le rappel se fait
+**5 jours avant** (`ContractRemindCommand::REMIND_DAYS`, `CONTRACT_REMIND_DAYS` côté front) :
+
+- **dans l'application** : badge « à renouveler » dans Mon activité et fenêtre à l'ouverture (une fois par jour) ;
+- **par e-mail** : `php bin/console app:contracts:remind`, à lancer chaque jour (tâche planifiée AlwaysData). Un e-mail par
+  compte, à l'adresse du compte, un seul par date de fin (une nouvelle date redéclenche un rappel). `--dry-run` affiche sans envoyer.
+
+Réglages dans le `.env.local` du serveur (jamais dans git) : `MAILER_DSN` (SMTP AlwaysData, par ex.
+`smtp://<boîte>:<mot de passe>@smtp-<compte>.alwaysdata.net:587`) et `MAILER_FROM` (adresse d'envoi). Sans eux, aucun e-mail
+ne part (`null://null` par défaut). La démo n'envoie rien.
 
 ## Instance de démonstration
 
