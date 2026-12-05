@@ -106,7 +106,7 @@ Une copie de l'application avec **sa propre base** et des **données fictives**,
 les vraies données. Même code que la production ; elle s'en distingue par `APP_DEMO=1` dans son `.env.local` :
 
 - un bandeau « **Démo : données fictives** » est affiché sur tous les écrans, connexion comprise (`/api/health` renvoie `"demo": true`) ;
-- l'écran de connexion pré-remplit le champ e-mail avec le compte de démo, avec un court rappel (`/api/health` renvoie `demoEmail`, sur une démo seulement) ;
+- l'écran de connexion pré-remplit l'adresse **et le mot de passe** du compte de démo : le visiteur touche « Se connecter » (`/api/health` renvoie `demoEmail` et `demoPassword`, lus dans le `.env.local` de la démo, sur une démo seulement) ;
 - les commandes de démo sont autorisées (elles refusent de tourner ailleurs, donc jamais en production).
 
 Compte de démo : `DEMO_EMAIL` (`demo@planning.test` par défaut), mot de passe dans `DEMO_PASSWORD` du `.env.local` de la
@@ -127,7 +127,7 @@ une démo propre et des dates à jour.
 (`doctrine:migrations:migrate`, `doctrine:schema:validate`, `app:demo:reset`), puis seulement sur la production,
 après la sauvegarde de sa base.
 
-En ligne : **https://projetplanning.alwaysdata.net/demo/** (compte `demo@planning.test`, mot de passe donné par Yoann).
+En ligne : **https://projetplanning.alwaysdata.net/demo/** (identifiants pré-remplis : toucher « Se connecter »).
 
 Mise en place sur AlwaysData (faite le 05/12/2026). Un second site sous `/demo` du même compte : l'offre gratuite
 n'autorise qu'un compte et aucune autre adresse `alwaysdata.net`. Rien n'est partagé avec l'application à part le début
