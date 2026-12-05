@@ -126,14 +126,30 @@ une démo propre et des dates à jour.
 (`doctrine:migrations:migrate`, `doctrine:schema:validate`, `app:demo:reset`), puis seulement sur la production,
 après la sauvegarde de sa base.
 
-Mise en place sur AlwaysData (une fois) :
+En ligne : **https://projetplanning.alwaysdata.net/demo/** (compte `demo@planning.test`, mot de passe donné par Yoann).
 
-1. Admin : **Bases de données → MySQL → Ajouter**, base `<compte>_demo`, droits pour l'utilisateur de la base.
-2. Admin : **Web → Sites → Ajouter un site**, type PHP, une adresse dédiée, racine `/home/<compte>/demo/api/public`.
-3. SSH : `git clone` dans `~/demo`, `composer install --no-dev -o` dans `~/demo/api`, front compilé copié dans
-   `~/demo/api/public` (comme la production), puis `~/configurer-demo.sh` qui écrit `~/demo/api/.env.local`
-   (mot de passe de la base et mot de passe de démo demandés en masqué, autres secrets générés).
-4. `doctrine:migrations:migrate`, `lexik:jwt:generate-keypair`, `app:holidays:import`, `app:demo:seed`.
+Mise en place sur AlwaysData (faite le 05/12/2026). Un second site sous `/demo` du même compte : l'offre gratuite
+n'autorise qu'un compte et aucune autre adresse `alwaysdata.net`. Rien n'est partagé avec l'application à part le début
+de l'adresse :
+
+1. Admin : base `projetplanning_demo` et **utilisateur de base dédié** `projetplanning_demo`, droits sur cette base
+   seulement (aucun accès à la base de l'application, vérifié : MySQL refuse).
+2. Admin : **Web → Sites → Ajouter un site**, PHP, adresse `projetplanning.alwaysdata.net/demo`, racine
+   `/home/projetplanning/demo/api/public`, HTTPS forcé. Le site de l'application n'est pas modifié.
+3. SSH : `git clone` dans `~/demo`, `composer install --no-dev -o` dans `~/demo/api`, écran compilé avec
+   `npm --prefix web run build:demo` (base `/demo/`, API `/demo/api`, jeton gardé sous une autre clé que l'application)
+   et copié dans `~/demo/api/public`.
+4. `scripts/configurer-demo.sh` (copié sur le serveur, lancé par Yoann) écrit `~/demo/api/.env.local` : mots de passe
+   demandés en masqué, autres secrets générés, `APP_DEMO=1`.
+5. Dans `~/demo/api` : `doctrine:migrations:migrate`, `lexik:jwt:generate-keypair`, `app:holidays:import`, `app:demo:seed`.
+
+Mise à jour de la démo (l'application n'est pas touchée) :
+
+```bash
+npm --prefix web run build:demo
+rsync -az --delete --exclude index.php --exclude .htaccess web/dist/web-demo/browser/ <compte>@ssh-<compte>.alwaysdata.net:demo/api/public/
+ssh <compte>@ssh-<compte>.alwaysdata.net 'cd demo && git pull && cd api && composer install --no-dev -o && php bin/console doctrine:migrations:migrate -n && php bin/console cache:clear'
+```
 
 ## Mise à jour annuelle des vacances scolaires
 
