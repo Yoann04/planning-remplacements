@@ -106,6 +106,7 @@ Une copie de l'application avec **sa propre base** et des **données fictives**,
 les vraies données. Même code que la production ; elle s'en distingue par `APP_DEMO=1` dans son `.env.local` :
 
 - un bandeau « **Démo : données fictives** » est affiché sur tous les écrans, connexion comprise (`/api/health` renvoie `"demo": true`) ;
+- l'écran de connexion affiche l'adresse du compte de démo avec un bouton « Copier », et pré-remplit le champ e-mail (`/api/health` renvoie `demoEmail`, sur une démo seulement) ;
 - les commandes de démo sont autorisées (elles refusent de tourner ailleurs, donc jamais en production).
 
 Compte de démo : `DEMO_EMAIL` (`demo@planning.test` par défaut), mot de passe dans `DEMO_PASSWORD` du `.env.local` de la
