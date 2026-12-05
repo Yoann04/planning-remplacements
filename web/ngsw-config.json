@@ -7,7 +7,6 @@
       "installMode": "prefetch",
       "resources": {
         "files": [
-          
           "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
@@ -32,6 +31,7 @@
     "!/**/*.*",
     "!/**/*__*",
     "!/**/*__*/**",
-    "!/api/**"
+    "!/api/**",
+    "!/demo/**"
   ]
 }
