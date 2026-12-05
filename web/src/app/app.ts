@@ -8,6 +8,9 @@ import { YearView } from './calendar/year-view';
 import { AppUpdate } from './core/app-update';
 import { AuthService } from './core/auth.service';
 import { Instance } from './core/instance';
+import { longDate, todayKey } from './core/dates';
+import { contractAlerts } from './core/rules';
+import { environment } from '../environments/environment';
 import { PageTurn } from './core/page-turn';
 import { PlanningStore } from './core/planning.store';
 import { Point, swipeStep } from './core/swipe';
@@ -57,9 +60,10 @@ import { SheetHost } from './shell/sheet-host';
     <app-sheet-host />
     @if (ui.notice(); as n) {
       <div class="scrim" style="z-index:59" (click)="ui.closeNotice()"></div>
-      <div class="notice" role="alertdialog" aria-modal="true" aria-labelledby="noticeT">
+      <div class="notice" [class.warn]="n.tone === 'warn'" role="alertdialog" aria-modal="true" aria-labelledby="noticeT">
         <h2 id="noticeT">{{ n.title }}</h2>
         @for (l of n.lines; track $index) { <p>{{ l }}</p> }
+        @if (n.hint) { <p class="hint" style="font-weight:500">{{ n.hint }}</p> }
         <button class="btn primary big" (click)="ui.closeNotice()" autofocus>OK</button>
       </div>
     }`,
@@ -77,6 +81,19 @@ export class App {
   protected swipeFrom: Point | null = null;
 
   constructor() {
+    // Fins de contrat : rappel à l'ouverture (contrats terminés ou finissant dans les 5 jours), une fois par jour sur cet appareil.
+    effect(() => {
+      if (!this.store.loaded()) return;
+      const list = contractAlerts(this.store.nurses()), key = environment.storageKey + '.contracts', today = todayKey();
+      if (!list.length) return;
+      try { if (localStorage.getItem(key) === today) return; localStorage.setItem(key, today); } catch { /* stockage indisponible : on prévient quand même */ }
+      const lines = list.map(n => {
+        const end = n.contractEnd!, d = Math.round((Date.parse(end) - Date.parse(today)) / 864e5);
+        return `${n.name} · ${this.store.cab(n.cabinetId).name} — ${d < 0 ? 'terminé le' : d === 0 ? "se termine aujourd'hui," : `dans ${d} jour${d > 1 ? 's' : ''}, le`} ${longDate(end)}`;
+      });
+      this.ui.notify(list.length > 1 ? 'Contrats à renouveler' : 'Contrat à renouveler', lines, null,
+        { tone: 'warn', hint: 'Pour mettre à jour la date : Mon activité, le cabinet, puis la section « Contrats ».' });
+    });
     // Échap ferme l'avertissement comme « OK ».
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.ui.notice()) this.ui.closeNotice(); });
     // Connexion → chargement du planning ; déconnexion (ou jeton expiré) → tout est vidé.

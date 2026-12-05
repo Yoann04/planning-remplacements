@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiService, CabinetPayload } from './api.service';
-import { dayLabel } from './dates';
+import { dayLabel, longDate } from './dates';
 import { Mutation, NoteScope, Slot, Zone } from './models';
 import { PlanningStore } from './planning.store';
 import { SLOT_LABEL, restClash, restText } from './rules';
@@ -108,6 +108,10 @@ export class Actions {
     this.go(() => this.api.createNote({ scope, text, ...target }), () => 'Pense-bête ajouté', inline);
   saveNote = (id: string, text: string) => this.go(() => this.api.updateNote(id, text), () => 'Pense-bête modifié', true);
   deleteNote = (id: string) => this.go(() => this.api.deleteNote(id), () => 'Pense-bête supprimé', true);
+
+  /** Date de fin de contrat d'une infirmière (null = la retirer), annulable. */
+  saveContract = (nurseId: string, end: string | null) =>
+    this.go(() => this.api.setContract(nurseId, end), () => (end ? 'Fin de contrat notée : ' + longDate(end) : 'Date de fin retirée'), true);
 
   saveCabinet = (id: string | null, c: CabinetPayload) =>
     this.go(() => (id ? this.api.updateCabinet(id, c) : this.api.createCabinet(c)), () => 'Cabinet enregistré : ' + c.name.trim(), true);

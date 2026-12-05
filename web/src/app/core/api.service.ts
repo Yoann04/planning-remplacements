@@ -41,6 +41,8 @@ export class ApiService {
   updateEvent = (id: string, slot: Slot, label: string) => this.send('PUT', `/events/${id}`, { slot, label });
   deleteEvent = (id: string) => this.send('DELETE', `/events/${id}`);
 
+  setContract = (nurseId: string, end: string | null) => this.send('PUT', `/nurses/${nurseId}/contract`, { end });
+
   createNote = (n: { scope: NoteScope; text: string; date?: string; cabinetId?: string; nurseId?: string }) => this.send('POST', '/notes', n);
   updateNote = (id: string, text: string) => this.send('PUT', `/notes/${id}`, { text });
   deleteNote = (id: string) => this.send('DELETE', `/notes/${id}`);

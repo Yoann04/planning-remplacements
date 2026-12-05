@@ -58,3 +58,6 @@ export const monthRange = (d: Date): [string, string] => {
   return [`${p}-01`, `${p}-${pad(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())}`];
 };
 export const yearRange = (d: Date): [string, string] => [`${d.getFullYear()}-01-01`, `${d.getFullYear()}-12-31`];
+
+/** « 9 décembre 2026 », « 1er mars 2027 » (date AAAA-MM-JJ). */
+export const longDate = (k: string) => { const d = parseKey(k), j = d.getDate(); return `${j === 1 ? '1er' : j} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };

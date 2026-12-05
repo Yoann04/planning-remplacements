@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Cabinet, Note, PersonalEvent, Planning, WorkDay } from './models';
-import { addChoices, autoCode, cabinetNotes, dayTotals, eventLine, eventText, futureDays, indexPlanning, legendCabinets, entryClash, freeColor, jours, overlaps, restClash, slotValue } from './rules';
+import { Cabinet, Note, Nurse, PersonalEvent, Planning, WorkDay } from './models';
+import { addChoices, autoCode, cabinetNotes, contractAlerts, contractStatus, dayTotals, eventLine, eventText, futureDays, indexPlanning, legendCabinets, entryClash, freeColor, jours, overlaps, restClash, slotValue } from './rules';
 
 const wd = (date: string, slot: WorkDay['slot'], cabinetId = 'c1'): WorkDay => ({ id: date + slot + cabinetId, date, cabinetId, nurseId: null, slot });
 
@@ -137,5 +137,30 @@ describe('rendez-vous perso', () => {
     expect(idx.events.get('2026-11-25')!.length).toBe(1);
     expect(idx.events.get('2026-11-26')).toBeUndefined();
     expect(idx.days.get('2026-11-24')!.length).toBe(1);
+  });
+});
+
+describe('fins de contrat', () => {
+  const nu = (id: string, end: string | null): Nurse => ({ id, cabinetId: 'c1', name: id, contractEnd: end });
+
+  it("donne l'état d'un contrat (rappel 5 jours avant)", () => {
+    const t = '2026-12-05';
+    expect(contractStatus(null, t)).toMatchObject({ kind: 'none', label: 'Aucune date' });
+    expect(contractStatus('2026-12-02', t)).toMatchObject({ kind: 'bad', label: 'Terminé depuis 3 jours' });
+    expect(contractStatus('2026-12-05', t)).toMatchObject({ kind: 'bad', label: "Se termine aujourd'hui" });
+    expect(contractStatus('2026-12-06', t)).toMatchObject({ kind: 'warn', label: 'Dans 1 jour' });
+    expect(contractStatus('2026-12-10', t)).toMatchObject({ kind: 'warn', label: 'Dans 5 jours' });
+    expect(contractStatus('2026-12-11', t)).toMatchObject({ kind: 'ok', label: 'Dans 6 jours' });
+    expect(contractStatus('2027-03-11', t)).toMatchObject({ kind: 'ok', label: 'Dans 3 mois' });
+  });
+
+  it('signale les contrats terminés ou à renouveler, triés par date', () => {
+    const t = '2026-12-05';
+    const list = [nu('loin', '2027-03-11'), nu('bientot', '2026-12-09'), nu('aucune', null), nu('fini', '2026-12-02'), nu('j6', '2026-12-11')];
+    expect(contractAlerts(list, t).map(n => n.id)).toEqual(['fini', 'bientot']);
+  });
+
+  it("compte les jours sans être gêné par le changement d'heure", () => {
+    expect(contractStatus('2027-03-29', '2027-03-27')).toMatchObject({ kind: 'warn', label: 'Dans 2 jours' });
   });
 });

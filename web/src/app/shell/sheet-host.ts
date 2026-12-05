@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { UiState } from '../core/ui.state';
 import { CabinetSheet } from '../sheets/cabinet-sheet';
+import { ContractSheet } from '../sheets/contract-sheet';
 import { EntrySheet } from '../sheets/entry-sheet';
 import { EventSheet } from '../sheets/event-sheet';
 import { NoteSheet } from '../sheets/note-sheet';
@@ -10,7 +11,7 @@ import { SettingsSheet } from '../sheets/settings-sheet';
 /** Fenêtre du bas (et son voile). Échap ou toucher le voile la ferme. */
 @Component({
   selector: 'app-sheet-host',
-  imports: [CabinetSheet, EntrySheet, RestSheet, NoteSheet, SettingsSheet, EventSheet],
+  imports: [CabinetSheet, EntrySheet, RestSheet, NoteSheet, SettingsSheet, EventSheet, ContractSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'ui.closeSheet()' },
   template: `
@@ -23,6 +24,7 @@ import { SettingsSheet } from '../sheets/settings-sheet';
           @case ('rest') { <app-rest-sheet [date]="$any(sh).date" [editing]="$any(sh).editing" /> }
           @case ('note') { <app-note-sheet [id]="$any(sh).id" [cabinetId]="$any(sh).cabinetId ?? null" /> }
           @case ('event') { <app-event-sheet [id]="$any(sh).id" /> }
+          @case ('contract') { <app-contract-sheet [nurseId]="$any(sh).nurseId" /> }
           @case ('settings') { <app-settings-sheet /> }
         }
       </div>

@@ -5,7 +5,8 @@ export type NoteScope = 'day' | 'cabinet' | 'nurse';
 
 /** active = false : cabinet « en veille » (remplacement terminé), absent des choix d'ajout ; ses jours restent. */
 export interface Cabinet { id: string; name: string; code: string; color: string; active: boolean }
-export interface Nurse { id: string; cabinetId: string; name: string }
+/** contractEnd : date de fin du contrat de remplacement (facultative), rappel 5 jours avant. */
+export interface Nurse { id: string; cabinetId: string; name: string; contractEnd?: string | null }
 export interface WorkDay { id: string; date: string; cabinetId: string; nurseId: string | null; slot: Slot }
 export interface Rest { id: string; date: string; slot: Slot }
 /** Rendez-vous perso : simple information (jamais bloquante, hors compteurs). */

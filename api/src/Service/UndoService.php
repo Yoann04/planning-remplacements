@@ -129,10 +129,14 @@ final class UndoService
                 $existing->setActive($d['active'] ?? true); // les annulations notées avant le 16/11 n'ont pas ce champ
                 break;
             case 'nurse':
+                if (!$existing && $cabinet) {
+                    $existing = new Nurse($cabinet, $d['name'], $id);
+                    $this->em->persist($existing);
+                }
                 if ($existing) {
                     $existing->rename($d['name']);
-                } elseif ($cabinet) {
-                    $this->em->persist(new Nurse($cabinet, $d['name'], $id));
+                    // Les annulations notées avant le 05/12 n'ont pas ce champ.
+                    $existing->setContractEnd(isset($d['contractEnd']) ? Dates::parse($d['contractEnd']) : null);
                 }
                 break;
             case 'workday':

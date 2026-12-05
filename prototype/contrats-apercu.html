@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aperçu contrats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE : l'application elle-même, calme et lisible, gros boutons, pour essayer la future section « Contrats ».
+   IDEA : la fiche d'un cabinet de « Mon activité », telle qu'elle existe, avec la nouvelle section repliable.
+   PICTURE : l'écran du téléphone ; la section Contrats et son rappel sont l'objet à tester.
+   COLOUR and TYPE : les couleurs et la police Figtree de l'application ; ambre pour « à renouveler », rouge pour « terminé ».
+   LAYOUT : une colonne de 480 px max, comme sur l'iPhone ; un bandeau d'aperçu discret en haut. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F6F3EC,#13161C);--surface:light-dark(#FFFFFF,#1C2028);--ink:light-dark(#1E2430,#ECE9E1);--ink2:light-dark(#3A4252,#C2C7D0);
+  --ink3:light-dark(#5F6672,#9AA1AE);--line:light-dark(#E4DFD3,#2B313C);--fill:light-dark(#E9E5DA,#252A34);--edge:light-dark(#8D8676,#6B7384);
+  --onink:light-dark(#FFFFFF,#13161C);--note:light-dark(#FFF6D6,#3B3516);--danger:light-dark(#B3261E,#FF8A80);--dangerbg:light-dark(#FBE3E0,#4A2220);
+  --warn:light-dark(#9A4B00,#FBBF24);--warnbg:light-dark(#FDEBC8,#3A2A0A);--ok:light-dark(#1D6B3E,#7ADBA0);--okbg:light-dark(#DDF3E5,#1F3A2A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Figtree',system-ui,-apple-system,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;padding:10px 16px 120px;display:flex;flex-direction:column;gap:14px}
+.demo{background:var(--fill);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:25px;font-weight:700;letter-spacing:-.3px;line-height:1.15}
+h2{margin:0;font-size:19px;font-weight:700}
+.btn{height:44px;padding:0 16px;border-radius:16px;border:1.5px solid var(--ink);background:var(--surface);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--ink);color:var(--onink)}.btn.big{width:100%;height:56px;font-size:18px}
+.btn.text{border:0;background:transparent;text-decoration:underline}.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.danger.primary{background:var(--danger);color:var(--bg)}
+.chip{display:inline-grid;place-items:center;height:44px;min-width:52px;border-radius:12px;font-weight:700;font-size:18px;background:var(--kb);color:#fff;flex:none}
+.cabt{display:flex;align-items:center;gap:12px}
+.seg{display:flex;gap:4px;padding:4px;background:var(--fill);border-radius:16px}
+.seg button{flex:1;height:44px;border:0;border-radius:12px;background:transparent;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--onink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opt{height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--edge);background:var(--surface);font-weight:600}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.lbl{font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tile b{display:block;font-size:30px;line-height:1.1}.tile span{font-size:14px;color:var(--ink2)}.tile.dark{background:var(--ink);color:var(--onink)}.tile.dark span{color:inherit}
+.nrow{display:flex;gap:10px;background:var(--note);border-radius:14px;padding:12px 14px;font-weight:500}
+.nrow small{display:block;font-size:13px;font-weight:700;color:var(--ink2)}
+.sec{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.sec>button{width:100%;min-height:60px;border:0;background:transparent;display:flex;align-items:center;gap:10px;padding:10px 16px;text-align:left}
+.sec>button h2{flex:1}.chev{transition:transform .2s}.sec.open .chev{transform:rotate(180deg)}
+.pill{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.p-warn{background:var(--warnbg);color:var(--warn)}.p-bad{background:var(--dangerbg);color:var(--danger)}.p-ok{background:var(--okbg);color:var(--ok)}.p-none{background:var(--fill);color:var(--ink2)}
+.rows{display:none;flex-direction:column;border-top:1px solid var(--line)}.sec.open .rows{display:flex}
+.row{display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;width:100%}
+.row:last-child{border-bottom:0}.row div{flex:1}.row b{display:block}.row small{color:var(--ink3);font-size:14px}
+.cards{display:flex;flex-direction:column;gap:10px}
+.cab{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;width:100%;min-height:68px}
+.cab div{flex:1}.cab .chip{height:36px;min-width:44px;font-size:15px}
+.hint{font-size:14px;color:var(--ink3)}
+.scrim{position:fixed;inset:0;background:rgba(10,12,16,.5);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--surface);border-radius:26px 26px 0 0;z-index:21;padding:18px 16px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet input{height:52px;border:1.5px solid var(--edge);border-radius:14px;padding:0 14px;font:inherit;font-size:17px;background:var(--bg);color:var(--ink);width:100%}
+.notice{position:fixed;z-index:31;left:16px;right:16px;top:50%;transform:translateY(-50%);max-width:420px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--warn);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.notice p{margin:0;font-size:17px;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:25;width:calc(100% - 32px);max-width:440px;background:var(--ink);color:var(--onink);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
+.toast button{border:0;border-radius:12px;background:var(--onink);color:var(--ink);height:40px;padding:0 14px;font-weight:700}
+.card{border:1.5px solid var(--danger);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+<div id="layer"></div>
+<script>
+{
+const DAY = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const plus = n => iso(new Date(today.getTime() + n * DAY));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const longDate = s => { const [y, m, d] = s.split('-').map(Number); return `${d === 1 ? '1er' : d} ${MOIS[m - 1]} ${y}`; };
+const daysLeft = s => { const [y, m, d] = s.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - today) / DAY); };
+const REMIND = 5;
+
+const cabs = [
+  { id: 'ti', code: 'TI', name: 'Les Tilleuls', color: '#3B82F6', days: [11, 6, 5], notes: [['', 'Clé de la boîte aux lettres chez la pharmacie'], ['Isabelle R.', 'Préfère être prévenue par SMS']],
+    nurses: [{ name: 'Hélène A.', end: plus(4) }, { name: 'Isabelle R.', end: plus(96) }] },
+  { id: 'po', code: 'PO', name: 'Cabinet du Pont', color: '#F76B15', days: [6, 4, 2], notes: [['', 'Prévoir 20 minutes pour récupérer la clé.']],
+    nurses: [{ name: 'Camille P.', end: null }, { name: 'Laure V.', end: plus(-3) }] },
+  { id: 'sr', code: 'SR', name: 'Saint-Roch', color: '#12A594', days: [2, 2, 0], notes: [],
+    nurses: [{ name: 'Anne G.', end: plus(41) }] },
+];
+const st = { view: 'act', cab: null, open: false, nurse: 'all', sheet: null, confirm: false, toast: null, notice: null };
+
+const status = end => {
+  if (!end) return ['p-none', 'Aucune date'];
+  const n = daysLeft(end);
+  if (n < 0) return ['p-bad', `Terminé depuis ${-n} jour${-n > 1 ? 's' : ''}`];
+  if (n === 0) return ['p-bad', "Se termine aujourd'hui"];
+  if (n <= REMIND) return ['p-warn', `Dans ${n} jour${n > 1 ? 's' : ''}`];
+  return ['p-ok', n < 60 ? `Dans ${n} jours` : `Dans ${Math.round(n / 30)} mois`];
+};
+const alerts = c => c.nurses.filter(n => n.end && daysLeft(n.end) <= REMIND);
+const allAlerts = () => cabs.flatMap(c => alerts(c).map(n => ({ c, n })));
+const icon = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CHEV = icon('<path d="M6 9l6 6 6-6"/>', 22), GO = icon('<path d="M9 5l7 7-7 7"/>', 18), BACK = icon('<path d="M15 5l-7 7 7 7"/>', 22);
+
+const demoBar = `<div class="demo"><span>Aperçu à essayer : données fictives, rien n'est enregistré.</span>
+  <button class="btn" data-a="open-app">Simuler l'ouverture de l'appli</button></div>`;
+
+function viewActivity() {
+  return `${demoBar}<div class="head"><h1>Mon activité</h1></div>
+  <div class="cards">${cabs.map(c => { const a = alerts(c).length; return `<button class="cab" data-a="cab" data-id="${c.id}">
+    <span class="chip" style="--kb:${c.color}">${c.code}</span><div><b>${esc(c.name)}</b>${a ? `<br><span class="pill p-warn">${a} contrat${a > 1 ? 's' : ''} à renouveler</span>` : ''}</div>${GO}</button>`; }).join('')}</div>
+  <p class="hint">Touchez un cabinet pour ouvrir sa fiche.</p>`;
+}
+
+function viewCab() {
+  const c = cabs.find(x => x.id === st.cab), a = alerts(c).length;
+  const rows = c.nurses.map((n, i) => { const [cls, txt] = status(n.end); return `<button class="row" data-a="nurse" data-i="${i}">
+    <div><b>${esc(n.name)}</b><small>${n.end ? 'Fin le ' + longDate(n.end) : 'Touchez pour ajouter la date de fin'}</small></div><span class="pill ${cls}">${txt}</span>${GO}</button>`; }).join('');
+  return `${demoBar}<div class="head"><button class="btn" data-a="back">${BACK}Mon activité</button><button class="btn primary">Modifier</button></div>
+  <div class="cabt"><span class="chip" style="--kb:${c.color}">${c.code}</span><h1>${esc(c.name)}</h1></div>
+  <div class="seg"><button aria-pressed="true">Mois</button><button aria-pressed="false">Année</button></div>
+  <div><div class="lbl">Voir par infirmière</div><div class="opts"><button class="opt" aria-pressed="${st.nurse === 'all'}" data-a="flt" data-v="all">Toutes</button>${c.nurses.map((n, i) => `<button class="opt" aria-pressed="${st.nurse === String(i)}" data-a="flt" data-v="${i}">${esc(n.name)}</button>`).join('')}</div></div>
+  <div class="tiles"><div class="tile dark"><b>${c.days[0]}</b><span>jours au total</span></div><div class="tile"><b>${c.days[1]}</b><span>jours faits</span></div><div class="tile"><b>${c.days[2]}</b><span>jours prévus</span></div></div>
+  <h2>Pense-bêtes</h2>${c.notes.length ? c.notes.map(([who, t]) => `<div class="nrow"><div>${who ? `<small>${esc(who)}</small>` : ''}${esc(t)}</div></div>`).join('') : '<p class="hint">Aucun pense-bête pour ce cabinet.</p>'}
+  <section class="sec${st.open ? ' open' : ''}"><button data-a="toggle" aria-expanded="${st.open}"><h2>Contrats</h2>${a ? `<span class="pill p-warn">${a} à renouveler</span>` : `<span class="pill p-none">${c.nurses.length} infirmière${c.nurses.length > 1 ? 's' : ''}</span>`}<span class="chev">${CHEV}</span></button>
+    <div class="rows">${rows}<p class="hint" style="padding:10px 16px 14px;margin:0">Rappel ${REMIND} jours avant la fin. Les infirmières viennent de « Modifier le cabinet ».</p></div></section>`;
+}
+
+function sheet() {
+  if (!st.sheet) return '';
+  const c = cabs.find(x => x.id === st.cab), n = c.nurses[st.sheet.i];
+  return `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Fin de contrat">
+    <div class="head"><h2>Fin de contrat</h2><button class="btn" data-a="close">Fermer</button></div>
+    <p style="margin:0" class="hint">${esc(n.name)} · ${esc(c.name)}</p>
+    <label class="lbl" for="d">Date de fin du contrat</label><input id="d" type="date" value="${n.end ?? ''}">
+    <p class="hint" style="margin:0">Vous serez prévenue ${REMIND} jours avant cette date, à l'ouverture de l'application.</p>
+    <button class="btn primary big" data-a="save">Enregistrer</button><button class="btn text" data-a="close">Annuler</button>
+    ${n.end ? (st.confirm ? `<div class="card"><p style="margin:0"><strong>Retirer la date de fin de ${esc(n.name)} ?</strong></p><div style="display:flex;gap:8px"><button class="btn" data-a="noclear">Non, garder</button><button class="btn danger primary" data-a="clear">Retirer</button></div></div>`
+      : `<button class="btn text danger" data-a="askclear">Retirer la date</button>`) : ''}</div>`;
+}
+
+function notice() {
+  if (!st.notice) return '';
+  const list = st.notice;
+  return `<div class="scrim" style="z-index:30" data-a="ok"></div><div class="notice" role="alertdialog" aria-modal="true" aria-label="Contrats à renouveler">
+    <h2>${list.length > 1 ? 'Contrats à renouveler' : list.length ? 'Contrat à renouveler' : 'Aucun rappel aujourd\'hui'}</h2>
+    ${list.length ? list.map(({ c, n }) => { const d = daysLeft(n.end); return `<p>${esc(n.name)} · ${esc(c.name)}<br><span class="hint">${d < 0 ? 'Terminé le ' : d === 0 ? "Se termine aujourd'hui, le " : `Dans ${d} jour${d > 1 ? 's' : ''}, le `}${longDate(n.end)}</span></p>`; }).join('')
+      : `<p class="hint" style="font-weight:500">Aucun contrat ne se termine dans les ${REMIND} prochains jours.</p>`}
+    <button class="btn primary big" data-a="ok">OK</button></div>`;
+}
+
+function render() {
+  document.getElementById('app').innerHTML = st.view === 'cab' ? viewCab() : viewActivity();
+  document.getElementById('layer').innerHTML = sheet() + notice() + (st.toast ? `<div class="toast" role="status"><span>${esc(st.toast.msg)}</span>${st.toast.undo ? '<button data-a="undo">Annuler</button>' : ''}</div>` : '');
+}
+let timer;
+const toast = (msg, undo) => { clearTimeout(timer); st.toast = { msg, undo }; timer = setTimeout(() => { st.toast = null; render(); }, 6000); };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, c = cabs.find(x => x.id === st.cab);
+  if (a === 'cab') { st.view = 'cab'; st.cab = b.dataset.id; st.open = false; st.nurse = 'all'; scrollTo(0, 0); }
+  else if (a === 'back') { st.view = 'act'; scrollTo(0, 0); }
+  else if (a === 'toggle') st.open = !st.open;
+  else if (a === 'flt') st.nurse = b.dataset.v;
+  else if (a === 'nurse') { st.sheet = { i: +b.dataset.i }; st.confirm = false; }
+  else if (a === 'close') st.sheet = null;
+  else if (a === 'askclear') st.confirm = true;
+  else if (a === 'noclear') st.confirm = false;
+  else if (a === 'save' || a === 'clear') {
+    const n = c.nurses[st.sheet.i], before = n.end, v = a === 'clear' ? null : document.getElementById('d').value || null;
+    n.end = v; st.sheet = null; st.open = true;
+    toast(v ? `Fin de contrat notée : ${longDate(v)}` : 'Date de fin retirée', { n, before });
+  }
+  else if (a === 'undo') { const u = st.toast.undo; u.n.end = u.before; clearTimeout(timer); st.toast = { msg: 'Modification annulée' }; timer = setTimeout(() => { st.toast = null; render(); }, 3000); }
+  else if (a === 'open-app') st.notice = allAlerts();
+  else if (a === 'ok') st.notice = null;
+  render();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (st.sheet || st.notice)) { st.sheet = null; st.notice = null; render(); } });
+
+st.notice = allAlerts();
+render();
+}
+</script>
+</body>
+</html>

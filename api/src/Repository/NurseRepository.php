@@ -29,4 +29,22 @@ class NurseRepository extends ServiceEntityRepository
     {
         return $this->findBy(['cabinet' => $cabinet], ['name' => 'ASC']);
     }
+
+    /**
+     * Rappels à envoyer : contrats qui se terminent entre aujourd'hui et aujourd'hui + $days (inclus),
+     * pour lesquels l'e-mail n'est pas encore parti.
+     *
+     * @return list<Nurse>
+     */
+    public function findContractsToRemind(\DateTimeImmutable $today, int $days): array
+    {
+        $rows = $this->createQueryBuilder('n')
+            ->join('n.cabinet', 'c')->addSelect('c')->join('n.owner', 'o')->addSelect('o')
+            ->andWhere('n.contractEnd BETWEEN :f AND :t')
+            ->setParameter('f', $today, \Doctrine\DBAL\Types\Types::DATE_IMMUTABLE)
+            ->setParameter('t', $today->modify("+$days days"), \Doctrine\DBAL\Types\Types::DATE_IMMUTABLE)
+            ->orderBy('n.contractEnd')->getQuery()->getResult();
+
+        return array_values(array_filter($rows, static fn (Nurse $n) => !$n->isReminded()));
+    }
 }

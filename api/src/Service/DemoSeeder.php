@@ -66,6 +66,12 @@ final class DemoSeeder
             $this->em->persist($n[$k] = new Nurse($cabs[$cab], $name));
         }
 
+        // Fins de contrat fictives : une à renouveler (rappel), une terminée, deux plus lointaines.
+        $n['TI1']->setContractEnd($today->modify('+4 days'));
+        $n['TI2']->setContractEnd($today->modify('+96 days'));
+        $n['PO2']->setContractEnd($today->modify('-3 days'));
+        $n['SR1']->setContractEnd($today->modify('+41 days'));
+
         $days = 0.0;
         $rests = 0;
         $monday = $from->modify('monday this week');

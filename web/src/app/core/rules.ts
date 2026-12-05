@@ -1,5 +1,5 @@
 import { key, todayKey } from './dates';
-import { Cabinet, Note, PersonalEvent, Planning, Rest, Slot, WorkDay } from './models';
+import { Cabinet, Note, Nurse, PersonalEvent, Planning, Rest, Slot, WorkDay } from './models';
 
 /** Règles et calculs du planning (mêmes règles que l'API, utilisées pour l'affichage). Fonctions pures. */
 export const SLOT_LABEL: Record<Slot, string> = { full: 'Journée', am: 'Matin', pm: 'Après-midi' };
@@ -123,3 +123,24 @@ export function eventLine(evs: Pick<PersonalEvent, 'slot'>[]): Slot | null {
 
 /** Texte d'un rendez-vous perso : « Matin · Garage ». */
 export const eventText = (e: Pick<PersonalEvent, 'slot' | 'label'>) => `${SLOT_LABEL[e.slot]} · ${e.label}`;
+
+/** Rappel de fin de contrat : nombre de jours avant la date de fin (le même que l'e-mail, ContractRemindCommand). */
+export const CONTRACT_REMIND_DAYS = 5;
+
+const dayDiff = (from: string, to: string) => Math.round((Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)) - Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10))) / 864e5);
+
+/** État d'un contrat pour l'affichage : aucune date, plus tard (ok), à renouveler (≤ 5 jours), terminé ou finit aujourd'hui (bad). */
+export function contractStatus(end: string | null | undefined, today = todayKey()): { kind: 'none' | 'ok' | 'warn' | 'bad'; label: string; days: number | null } {
+  if (!end) return { kind: 'none', label: 'Aucune date', days: null };
+  const n = dayDiff(today, end);
+  if (n < 0) return { kind: 'bad', label: `Terminé depuis ${-n} jour${-n > 1 ? 's' : ''}`, days: n };
+  if (n === 0) return { kind: 'bad', label: "Se termine aujourd'hui", days: 0 };
+  if (n <= CONTRACT_REMIND_DAYS) return { kind: 'warn', label: `Dans ${n} jour${n > 1 ? 's' : ''}`, days: n };
+  return { kind: 'ok', label: n < 60 ? `Dans ${n} jours` : `Dans ${Math.round(n / 30)} mois`, days: n };
+}
+
+/** Contrats à signaler : terminés, ou qui se terminent dans les 5 jours, tant que la date n'est pas mise à jour. Triés par date. */
+export function contractAlerts(nurses: Nurse[], today = todayKey()): Nurse[] {
+  return nurses.filter(n => n.contractEnd && dayDiff(today, n.contractEnd) <= CONTRACT_REMIND_DAYS)
+    .sort((a, b) => (a.contractEnd! < b.contractEnd! ? -1 : 1));
+}

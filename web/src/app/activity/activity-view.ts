@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, resource } from '
 import { ApiService } from '../core/api.service';
 import { MONTHS, cap, monthRange, yearRange } from '../core/dates';
 import { PlanningStore } from '../core/planning.store';
-import { num } from '../core/rules';
+import { contractAlerts, num } from '../core/rules';
 import { Period, UiState } from '../core/ui.state';
 import { DatePickers } from '../shared/date-pickers';
 import { Head } from '../shared/head';
@@ -49,6 +49,7 @@ import { Icon } from '../shared/icon';
       <ng-template #card let-c>
         <button class="cabcard kc" [class.asleep]="!c.active" [style.--kc]="c.color" (click)="ui.openCabinet(c.id)" [attr.aria-label]="'Voir le détail de ' + c.name">
           <div class="top"><span class="chip lg">{{ c.code }}</span><b>{{ c.name }}</b><em>{{ num(c.total) }} j</em><span class="go"><app-icon name="go" [size]="18" /></span></div>
+          @if (c.toRenew) { <span class="pill warn" style="align-self:flex-start">{{ c.toRenew }} contrat{{ c.toRenew > 1 ? 's' : '' }} à renouveler</span> }
           <div class="bar"><i [style.width.%]="c.pct"></i></div>
           <div class="nl">
             @for (n of c.nurses; track n.id) { <span>{{ n.name }} · {{ num(n.v) }} j</span> } @empty { <span>Aucun jour sur cette période</span> }
@@ -93,6 +94,7 @@ export class ActivityView {
         ...c, total: b?.total ?? 0, pct: Math.round(((b?.total ?? 0) / max) * 100),
         nurses: Object.entries(b?.nurses ?? {}).map(([id, v]) => ({ id, v, name: id === '-' ? 'Sans infirmière' : (this.store.nurse(id)?.name ?? 'Infirmière supprimée') })),
         note: notes.length ? notes[0].text + (notes.length > 1 ? ` (+${notes.length - 1})` : '') : '',
+        toRenew: contractAlerts(this.store.nursesOf(c.id)).length,
       };
     });
   });

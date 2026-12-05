@@ -10,7 +10,8 @@ export type Period = 'month' | 'year' | 'all';
 export interface AddState { cab: string | null; nurse: string | null; slot: Slot; rest: boolean; perso: boolean; label: string }
 
 /** Avertissement à valider avec « OK » ; then = le geste interrompu, repris après « OK ». */
-export interface Notice { title: string; lines: string[]; then: (() => void) | null }
+/** tone : couleur du bandeau (rendez-vous perso par défaut, ambre pour les contrats) ; hint : petite ligne d'indication. */
+export interface Notice { title: string; lines: string[]; then: (() => void) | null; tone?: 'perso' | 'warn'; hint?: string }
 
 /** Fenêtre du bas actuellement ouverte. */
 export type Sheet =
@@ -19,6 +20,7 @@ export type Sheet =
   | { type: 'rest'; date: string; editing: boolean }
   | { type: 'note'; id: string | null; cabinetId?: string }
   | { type: 'event'; id: string }
+  | { type: 'contract'; nurseId: string }
   | { type: 'settings' };
 
 interface Back { tab: Tab; view: View; cur: Date; actCab: string | null; cabPeriod: 'month' | 'year'; cabNurse: string; period: Period; scroll: number }
@@ -61,9 +63,9 @@ export class UiState {
   }
 
   /** Affiche l'avertissement ; « OK » le ferme puis reprend le geste. */
-  notify(title: string, lines: string[], then: (() => void) | null = null): void {
+  notify(title: string, lines: string[], then: (() => void) | null = null, opts: { tone?: 'perso' | 'warn'; hint?: string } = {}): void {
     this.hideToast();
-    this.notice.set({ title, lines, then });
+    this.notice.set({ title, lines, then, ...opts });
   }
   closeNotice(): void {
     const n = this.notice();

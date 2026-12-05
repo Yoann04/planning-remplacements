@@ -1,10 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Actions } from '../core/actions';
-import { DOW3, dow, mabbr, monthRange, parseKey, todayKey, yearRange } from '../core/dates';
+import { DOW3, dow, longDate, mabbr, monthRange, parseKey, todayKey, yearRange } from '../core/dates';
 import { WorkDay } from '../core/models';
 import { PlanningStore } from '../core/planning.store';
-import { SLOT_LABEL, SLOT_ORDER, cabinetNotes, futureDays, jours, num, slotValue } from '../core/rules';
+import { CONTRACT_REMIND_DAYS, SLOT_LABEL, SLOT_ORDER, cabinetNotes, contractAlerts, contractStatus, futureDays, jours, num, slotValue } from '../core/rules';
 import { UiState } from '../core/ui.state';
 import { DatePickers } from '../shared/date-pickers';
 import { Icon } from '../shared/icon';
@@ -52,6 +52,24 @@ import { Icon } from '../shared/icon';
         } @empty { <p class="hint">Aucun pense-bête pour ce cabinet.</p> }
       </div>
       <button class="btn" (click)="ui.openSheet({ type: 'note', id: null, cabinetId: cb.id })"><app-icon name="plus" [stroke]="2.6" />Ajouter un pense-bête</button>
+      <section class="ctr" [class.open]="contractsOpen()">
+        <button class="ctr-h" [attr.aria-expanded]="contractsOpen()" (click)="contractsOpen.set(!contractsOpen())">
+          <h2>Contrats</h2>
+          @if (contractAlertCount()) { <span class="pill warn">{{ contractAlertCount() }} à renouveler</span> }
+          @else { <span class="pill">{{ nurses().length }} infirmière{{ nurses().length > 1 ? 's' : '' }}</span> }
+          <app-icon [name]="contractsOpen() ? 'up' : 'down'" [size]="22" />
+        </button>
+        @if (contractsOpen()) {
+          @for (n of nurses(); track n.id) {
+            @let s = status(n.contractEnd);
+            <button class="ctr-row" (click)="ui.openSheet({ type: 'contract', nurseId: n.id })">
+              <div><b>{{ n.name }}</b><small>{{ n.contractEnd ? 'Fin le ' + longDate(n.contractEnd) : 'Touchez pour ajouter la date de fin' }}</small></div>
+              <span class="pill" [class]="'pill ' + s.kind">{{ s.label }}</span><span class="go"><app-icon name="go" [size]="18" /></span>
+            </button>
+          } @empty { <p class="hint ctr-p">Aucune infirmière dans ce cabinet. Ajoutez-en avec « Modifier ».</p> }
+          @if (nurses().length) { <p class="hint ctr-p">Rappel {{ remindDays }} jours avant la fin, dans l'application et par e-mail.</p> }
+        }
+      </section>
       @if (byNurse().length) {
         <h2>Par infirmière</h2>
         <div class="dlist">
@@ -89,6 +107,12 @@ export class CabinetView {
   protected num = num;
   protected jours = jours;
   protected confirmStandby = signal(false);
+  /** Section « Contrats » : fermée par défaut, à ouvrir d'un toucher. */
+  protected contractsOpen = signal(false);
+  protected remindDays = CONTRACT_REMIND_DAYS;
+  protected status = (end: string | null | undefined) => contractStatus(end);
+  protected longDate = longDate;
+  protected contractAlertCount = computed(() => contractAlerts(this.nurses()).length);
   /** Jours encore prévus dans ce cabinet (toutes périodes), pour la confirmation de mise en veille. */
   protected future = computed(() => futureDays(this.store.planning().days, this.ui.actCab() ?? ''));
   protected slotLabel: Record<string, string> = SLOT_LABEL;
