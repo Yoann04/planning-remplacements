@@ -297,3 +297,5 @@ button:disabled{opacity:.55;cursor:default}
 .cube-old>*{flex:none}
 .cube-old>*>*{flex-shrink:0}
 #main.cube-new{background:var(--bg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* Instance de démonstration (APP_DEMO=1) : bandeau permanent, dans le flux (ne cache rien) */
+.demo-band{flex:none;margin:calc(4px + env(safe-area-inset-top,0px)) 0 0;padding:6px 12px;border-radius:10px;text-align:center;font-size:14px;font-weight:700;color:var(--vacfg);background:var(--vacbg);border:1.5px dashed var(--vac)}

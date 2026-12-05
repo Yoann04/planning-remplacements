@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, afterRenderEffect, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, afterRenderEffect, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivityView } from './activity/activity-view';
 import { CabinetView } from './activity/cabinet-view';
 import { DayView } from './calendar/day-view';
 import { MonthView } from './calendar/month-view';
 import { WeekView } from './calendar/week-view';
 import { YearView } from './calendar/year-view';
+import { ApiService } from './core/api.service';
 import { AppUpdate } from './core/app-update';
 import { AuthService } from './core/auth.service';
 import { PageTurn } from './core/page-turn';
@@ -22,6 +23,7 @@ import { SheetHost } from './shell/sheet-host';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div id="app">
+      @if (demo()) { <div class="demo-band" role="note">Démo : données fictives</div> }
       <main id="main" #main [class.swipe]="ui.tab() === 'cal'"
             (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)" (touchcancel)="swipeFrom = null">
         @if (!auth.loggedIn()) {
@@ -68,11 +70,14 @@ export class App {
   protected ui = inject(UiState);
   protected update = inject(AppUpdate);
   private turn = inject(PageTurn);
+  /** Instance de démonstration (indiqué par /api/health) : bandeau permanent. */
+  protected demo = signal(false);
   private main = viewChild.required<ElementRef<HTMLElement>>('main');
   /** Point de départ du doigt pour le balayage (un seul doigt). */
   protected swipeFrom: Point | null = null;
 
   constructor() {
+    inject(ApiService).health().then(h => this.demo.set(!!h.demo), () => undefined);
     // Échap ferme l'avertissement comme « OK ».
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.ui.notice()) this.ui.closeNotice(); });
     // Connexion → chargement du planning ; déconnexion (ou jeton expiré) → tout est vidé.

@@ -64,3 +64,11 @@ Besoin réel : **ne pas accepter un remplacement le jour d'un rendez-vous perso*
 - Sécurité : si l'animation est suspendue (application passée en arrière-plan en plein mouvement, page masquée), la copie est retirée au bout de 680 ms quoi qu'il arrive.
 - Vérifié dans le navigateur (mi-parcours figé, quatre vues, double clic, balayage, « Mon activité », réglage « réduire les animations »). Fluidité à confirmer sur l'iPhone.
 
+## 05/12/2026 — instance de démonstration
+
+- **Préalable** : les trois évolutions de `docs/retours-utilisatrice.md` étaient déjà faites et en ligne depuis le 16/11. Leurs migrations sont donc déjà en production : la règle « migration sur la démo d'abord » s'applique à partir de maintenant.
+- **Un second site AlwaysData avec sa propre base** plutôt qu'un compte de démo dans la base de production : aucune donnée réelle ne peut être vue ni effacée depuis la démo, et la démo sert de banc d'essai pour les migrations. La documentation d'AlwaysData confirme : plusieurs sites par compte, chacun avec sa racine et PHP, base supplémentaire sans limite annoncée. Création du site et de la base : depuis l'admin (pas en SSH), donc par Yoann.
+- **Même code, réglage d'instance** `APP_DEMO=1` (dans le `.env.local` de la démo) plutôt qu'une version à part : bandeau « Démo : données fictives » (front, d'après `/api/health`, public pour s'afficher dès la connexion) et commandes de démo autorisées.
+- **`app:demo:seed` / `app:demo:reset`** (`DemoSeeder`) : données calculées à partir d'aujourd'hui (3 mois passés → 3 mois à venir), déterministes, conformes aux règles (aucun repos sur une période occupée, cabinet en veille sans jour à venir). Garde-fous : refus hors démo (`APP_DEMO`), seul le compte `DEMO_EMAIL` est touché, mot de passe dans `DEMO_PASSWORD` (jamais dans git, 10 caractères minimum). Les fixtures de développement utilisent le même générateur (plus de doublon).
+- **Vérifié en local** sur une base MySQL `planning_demo` séparée : les 3 migrations sur base vierge, schéma en phase, seed, refus du second seed, reset ; la base de développement inchangée ; bandeau visible. 4 tests ajoutés (données, refus, isolation d'un autre compte, refus hors démo, `/api/health`).
+

@@ -7,6 +7,7 @@ use App\Enum\VacationZone;
 use App\Repository\SchoolHolidayRepository;
 use App\Service\PlanningSnapshot;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
@@ -17,10 +18,11 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api')]
 final class AccountController extends ApiController
 {
+    /** Public. demo = instance de démonstration (bandeau « Démo : données fictives » affiché par le front). */
     #[Route('/health', methods: ['GET'])]
-    public function health(): JsonResponse
+    public function health(#[Autowire('%env(bool:APP_DEMO)%')] bool $demo): JsonResponse
     {
-        return $this->json(['status' => 'ok']);
+        return $this->json(['status' => 'ok', 'demo' => $demo]);
     }
 
     /** Tout le planning de l'utilisatrice connectée (chargé à l'ouverture de l'application). */

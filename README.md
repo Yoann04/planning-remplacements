@@ -17,6 +17,10 @@ Captures : [`docs/captures/`](docs/captures/) · Architecture : [`ARCHITECTURE.m
 |---|---|---|---|
 | ![](docs/captures/09-fiche-cabinet.jpg) | ![](docs/captures/10-cabinets-en-veille.jpg) | ![](docs/captures/11-rdv-perso-avertissement.jpg) | ![](docs/captures/12-rdv-perso-jour.jpg) |
 
+| Instance de démonstration |
+|---|
+| ![](docs/captures/14-demo.jpg) |
+
 ## Arborescence
 
 ```
@@ -56,7 +60,7 @@ php bin/console doctrine:database:create
 php bin/console doctrine:migrations:migrate
 php bin/console app:holidays:import                  # vacances scolaires depuis data/vacances-scolaires.json
 php bin/console app:user:create prenom@exemple.fr    # le mot de passe est demandé de façon masquée
-php bin/console doctrine:fixtures:load               # facultatif : données de démo (efface la base !)
+php bin/console doctrine:fixtures:load               # facultatif : données fictives (efface la base !), les mêmes que la démo
 ```
 
 Front :
@@ -85,9 +89,9 @@ front et API sont vus sur la même origine, comme en production.
 cd api && php bin/phpunit
 ```
 
-41 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
+45 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
 règles repos / cabinet, annulation, suppression en cascade, compteurs, pense-bêtes d'un cabinet,
-cabinets en veille, rendez-vous perso. Base SQLite jetable (`.env.test`).
+cabinets en veille, rendez-vous perso, commandes de démo. Base SQLite jetable (`.env.test`).
 
 ```bash
 npm --prefix web test -- --watch=false
@@ -95,6 +99,41 @@ npm --prefix web test -- --watch=false
 
 30 tests Vitest sur les fonctions pures : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
 dates en français, regroupement des pense-bêtes d'un cabinet, choix d'ajout sans les cabinets en veille, légende, balayage (seuils, bords, mode ajout), repère et texte des rendez-vous perso.
+
+## Instance de démonstration
+
+Une copie de l'application avec **sa propre base** et des **données fictives**, pour montrer le projet sans exposer
+les vraies données. Même code que la production ; elle s'en distingue par `APP_DEMO=1` dans son `.env.local` :
+
+- un bandeau « **Démo : données fictives** » est affiché sur tous les écrans, connexion comprise (`/api/health` renvoie `"demo": true`) ;
+- les commandes de démo sont autorisées (elles refusent de tourner ailleurs, donc jamais en production).
+
+Compte de démo : `DEMO_EMAIL` (`demo@planning.test` par défaut), mot de passe dans `DEMO_PASSWORD` du `.env.local` de la
+démo (10 caractères minimum, **jamais dans git**).
+
+```bash
+php bin/console app:demo:seed     # crée le compte de démo et ses données (refuse s'il en a déjà)
+php bin/console app:demo:reset    # efface les données du compte de démo et les recrée
+```
+
+Les données sont calculées à partir d'aujourd'hui : 3 mois passés, le mois en cours et 3 mois à venir, donc toujours
+des jours faits et des jours prévus. 4 cabinets fictifs (dont 1 en veille, avec son historique), 6 infirmières,
+journées et demi-journées, repos (journée et demi-journée), pense-bêtes (cabinet, infirmière, jour) et 3 rendez-vous perso.
+Elles ne touchent qu'au compte de démo. Lancer `app:demo:reset` de temps en temps (ou par une tâche planifiée) remet
+une démo propre et des dates à jour.
+
+**Migrations : toujours sur la démo d'abord.** Une nouvelle migration est appliquée et vérifiée sur la base de démo
+(`doctrine:migrations:migrate`, `doctrine:schema:validate`, `app:demo:reset`), puis seulement sur la production,
+après la sauvegarde de sa base.
+
+Mise en place sur AlwaysData (une fois) :
+
+1. Admin : **Bases de données → MySQL → Ajouter**, base `<compte>_demo`, droits pour l'utilisateur de la base.
+2. Admin : **Web → Sites → Ajouter un site**, type PHP, une adresse dédiée, racine `/home/<compte>/demo/api/public`.
+3. SSH : `git clone` dans `~/demo`, `composer install --no-dev -o` dans `~/demo/api`, front compilé copié dans
+   `~/demo/api/public` (comme la production), puis `~/configurer-demo.sh` qui écrit `~/demo/api/.env.local`
+   (mot de passe de la base et mot de passe de démo demandés en masqué, autres secrets générés).
+4. `doctrine:migrations:migrate`, `lexik:jwt:generate-keypair`, `app:holidays:import`, `app:demo:seed`.
 
 ## Mise à jour annuelle des vacances scolaires
 
