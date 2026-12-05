@@ -16,13 +16,8 @@ import { Icon } from '../shared/icon';
     <form class="login" (ngSubmit)="submit()" novalidate>
       <div class="logo"><app-icon name="logo" [size]="32" [stroke]="2" /></div>
       <div><h1>Mon planning</h1><p class="hs" style="margin-top:4px">Vos jours de remplacement, partout avec vous.</p></div>
-      @if (instance.demoEmail(); as de) {
-        <div class="democard">
-          <span class="lbl">Compte de démonstration</span>
-          <div class="demorow"><span class="demomail" id="demoMail">{{ de }}</span>
-            <button class="btn" type="button" (click)="copy(de)">{{ copied() ? 'Copiée' : 'Copier' }}</button></div>
-          <p class="hint">Mot de passe : celui fourni avec le lien de la démo. Données fictives.</p>
-        </div>
+      @if (instance.demoEmail()) {
+        <p class="demohint">Compte de démonstration déjà rempli ci-dessous. Mot de passe : celui fourni avec le lien de la démo.</p>
       }
       <div><label for="email">Adresse e-mail</label><input id="email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="prenom.nom@exemple.fr" [(ngModel)]="email"></div>
       <div><label for="pw">Mot de passe</label>
@@ -39,7 +34,6 @@ import { Icon } from '../shared/icon';
 export class Login {
   private auth = inject(AuthService);
   protected instance = inject(Instance);
-  protected copied = signal(false);
   protected email = signal('');
   protected password = signal('');
   protected remember = signal(true);
@@ -51,18 +45,6 @@ export class Login {
   constructor() {
     // Démo : le champ e-mail est pré-rempli avec le compte de démo (s'il est encore vide).
     effect(() => { const de = this.instance.demoEmail(); if (de && !this.email()) this.email.set(de); });
-  }
-
-  /** Copie l'adresse du compte de démo (repli : la sélectionner pour un copier-coller manuel). */
-  protected async copy(text: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const el = document.getElementById('demoMail'), r = document.createRange();
-      if (el) { r.selectNodeContents(el); const s = getSelection(); s?.removeAllRanges(); s?.addRange(r); }
-    }
-    this.copied.set(true);
-    setTimeout(() => this.copied.set(false), 2000);
   }
 
   protected async submit(): Promise<void> {
