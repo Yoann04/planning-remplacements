@@ -20,14 +20,24 @@ final class AccountController extends ApiController
 {
     /**
      * Public. demo = instance de démonstration (bandeau « Démo : données fictives ») ; sur une démo seulement,
-     * demoEmail = adresse du compte de démo, affichée sur l'écran de connexion pour la copier.
+     * demoEmail et demoPassword = identifiants du compte de démo (données fictives), pré-remplis sur l'écran de connexion :
+     * le visiteur n'a qu'à toucher « Se connecter ». Jamais envoyés hors démo.
      */
     #[Route('/health', methods: ['GET'])]
     public function health(
         #[Autowire('%env(bool:APP_DEMO)%')] bool $demo,
         #[Autowire('%env(default::DEMO_EMAIL)%')] ?string $demoEmail,
+        #[Autowire('%env(default::DEMO_PASSWORD)%')] ?string $demoPassword,
     ): JsonResponse {
-        return $this->json(['status' => 'ok', 'demo' => $demo] + ($demo && $demoEmail ? ['demoEmail' => mb_strtolower(trim($demoEmail))] : []));
+        $out = ['status' => 'ok', 'demo' => $demo];
+        if ($demo && $demoEmail) {
+            $out['demoEmail'] = mb_strtolower(trim($demoEmail));
+            if ($demoPassword) {
+                $out['demoPassword'] = $demoPassword;
+            }
+        }
+
+        return $this->json($out);
     }
 
     /** Tout le planning de l'utilisatrice connectée (chargé à l'ouverture de l'application). */

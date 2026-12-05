@@ -18,7 +18,7 @@ export class ApiService {
   private send = <T = Mutation>(method: string, path: string, body?: unknown) =>
     firstValueFrom(this.http.request<T>(method, this.url(path), { body }));
 
-  health = () => this.send<{ status: string; demo?: boolean; demoEmail?: string }>('GET', '/health');
+  health = () => this.send<{ status: string; demo?: boolean; demoEmail?: string; demoPassword?: string }>('GET', '/health');
   planning = () => this.send<Planning>('GET', '/planning');
   holidays = () => this.send<SchoolHoliday[]>('GET', '/holidays');
   stats = (from: string, to: string) => this.send<Stats>('GET', `/stats?from=${from}&to=${to}`);

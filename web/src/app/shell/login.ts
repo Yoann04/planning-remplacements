@@ -17,7 +17,7 @@ import { Icon } from '../shared/icon';
       <div class="logo"><app-icon name="logo" [size]="32" [stroke]="2" /></div>
       <div><h1>Mon planning</h1><p class="hs" style="margin-top:4px">Vos jours de remplacement, partout avec vous.</p></div>
       @if (instance.demoEmail()) {
-        <p class="demohint">Compte de démonstration déjà rempli ci-dessous. Mot de passe : celui fourni avec le lien de la démo.</p>
+        <p class="demohint">{{ instance.demoPassword() ? 'Compte de démonstration déjà rempli : touchez « Se connecter ». Données fictives.' : 'Compte de démonstration déjà rempli ci-dessous. Mot de passe : celui fourni avec le lien de la démo.' }}</p>
       }
       <div><label for="email">Adresse e-mail</label><input id="email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="prenom.nom@exemple.fr" [(ngModel)]="email"></div>
       <div><label for="pw">Mot de passe</label>
@@ -43,8 +43,12 @@ export class Login {
   protected err = signal('');
 
   constructor() {
-    // Démo : le champ e-mail est pré-rempli avec le compte de démo (s'il est encore vide).
-    effect(() => { const de = this.instance.demoEmail(); if (de && !this.email()) this.email.set(de); });
+    // Démo : identifiants du compte de démo pré-remplis (si les champs sont encore vides).
+    effect(() => {
+      const de = this.instance.demoEmail(), dp = this.instance.demoPassword();
+      if (de && !this.email()) this.email.set(de);
+      if (dp && !this.password()) this.password.set(dp);
+    });
   }
 
   protected async submit(): Promise<void> {

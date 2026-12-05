@@ -9,11 +9,13 @@ import { ApiService } from './api.service';
 export class Instance {
   readonly demo = signal(false);
   readonly demoEmail = signal<string | null>(null);
+  readonly demoPassword = signal<string | null>(null);
 
   constructor() {
     inject(ApiService).health().then(h => {
       this.demo.set(!!h.demo);
       this.demoEmail.set(h.demo && h.demoEmail ? h.demoEmail : null);
+      this.demoPassword.set(h.demo && h.demoEmail && h.demoPassword ? h.demoPassword : null);
     }, () => undefined);
   }
 }

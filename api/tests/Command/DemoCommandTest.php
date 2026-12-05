@@ -121,6 +121,11 @@ final class DemoCommandTest extends ApiTestCase
     public function testHealthSaysItIsADemo(): void
     {
         $r = $this->api('GET', '/api/health');
-        self::assertSame(['status' => 'ok', 'demo' => true, 'demoEmail' => 'demo@planning.test'], $r);
+        self::assertSame(['status' => 'ok', 'demo' => true, 'demoEmail' => 'demo@planning.test', 'demoPassword' => self::DEMO_PASSWORD], $r);
+
+        // Les identifiants pré-remplis permettent bien de se connecter.
+        $this->runCommand('app:demo:seed');
+        $this->api('POST', '/api/login', ['email' => $r['demoEmail'], 'password' => $r['demoPassword']]);
+        self::assertResponseIsSuccessful();
     }
 }
