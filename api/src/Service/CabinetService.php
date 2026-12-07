@@ -130,7 +130,7 @@ final class CabinetService
      * Met le cabinet en veille ou le réactive (annulable). Rien n'est supprimé : jours, infirmières,
      * pense-bêtes et compteurs restent. Renvoie le nombre de jours encore prévus (à venir) dans ce cabinet.
      *
-     * @return array{active: bool, futureDays: float, undoId: ?string}
+     * @return array{active: bool, futureDays: int, undoId: ?string}
      */
     public function setActive(User $user, Cabinet $cabinet, bool $active): array
     {

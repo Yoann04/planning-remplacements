@@ -92,3 +92,12 @@ Demande de l'utilisatrice : noter la date de fin de contrat de chaque infirmièr
 - **Déployé sur la démo seulement** pour que l'utilisatrice essaie la vraie fonction (données fictives : un contrat dans 4 jours, un terminé). La démo n'envoie aucun e-mail (`null://null`). **Production non mise à jour** : il faudra une boîte d'envoi AlwaysData, la tâche planifiée, la sauvegarde de la base, et relancer `composer dump-env prod` (le `.env.local.php` de production ne connaît pas encore les nouvelles variables).
 - **Production mise à jour le même jour**, après accord de Yoann : base sauvegardée avant (`~/sauvegardes/planning-2026-12-05-1346.sql.gz`), migration passée, données vérifiées intactes. Envoi par la boîte `projetplanning@alwaysdata.net` (seule adresse de l'offre gratuite) : mot de passe choisi par Yoann dans l'admin puis saisi masqué dans un script serveur, jamais dans le chat ni dans git ; `.env.local` et `.env.local.php` en droits 600. E-mail de test bien reçu. Tâche planifiée AlwaysData « Rappels fin de contrat (Planning) » : `app:contracts:remind --env=prod` **tous les jours à 7 h**.
 
+## 07/12/2026 — une demi-journée compte 1
+
+Demande de Yoann pour l'utilisatrice : une demi-journée (matin ou après-midi) compte désormais **1**, comme une journée entière, et non plus 0,5. Raison : les compteurs doivent donner le nombre de présences en cabinet, et non une durée ; une demi-journée est une venue au cabinet à part entière.
+
+- **Règle** : journée, matin ou après-midi = 1. Deux demi-journées le même jour dans deux cabinets = 2. S'applique à tout : tuiles de « Mon activité » (jours au total, faits, prévus), fiches par cabinet, filtre par infirmière, repos en demi-journée (faits / prévus), jours prévus restants à la mise en veille d'un cabinet, totaux du calendrier (jour, semaine, mois).
+- **Seul le calcul change** : `Slot::value()` renvoie 1 (entier) et `slotValue()` côté front aussi. Le créneau `full` / `am` / `pm` reste enregistré tel quel (chevauchements, repos, affichage) : **pas de migration**, les jours déjà saisis sont recomptés automatiquement.
+- **Affichage** : plus aucun « 0,5 » : « Matin · 1 jour » dans la vue Jour, le détail « (0,5 + 0,5) » est retiré, l'aide du repos dit « chacun compte 1 jour de repos ». Le « ½ » des puces du calendrier est gardé : il indique un matin ou un après-midi, pas une quantité.
+- **Tests** : comptage mis à jour (API et front), plus un test « deux demi-journées dans deux cabinets = 2 » ; les compteurs de l'API sont vérifiés comme entiers.
+

@@ -21,7 +21,7 @@ import { DeleteBlock, SheetHead } from './sheet-head';
         @for (s of slots; track s) { <button [attr.aria-pressed]="slot() === s" (click)="slot.set(s); err.set('')">{{ label[s] }}</button> }
       </div>
     </div>
-    <p class="hint">Journée = 1 jour de repos. Matin ou après-midi = ½ jour.</p>
+    <p class="hint">Journée, matin ou après-midi : chacun compte 1 jour de repos.</p>
     @if (err()) { <p class="err" role="alert">{{ err() }}</p> }
     <div style="display:flex;flex-direction:column;gap:8px">
       <button class="btn primary big" [disabled]="actions.busy()" (click)="save()">Enregistrer</button>

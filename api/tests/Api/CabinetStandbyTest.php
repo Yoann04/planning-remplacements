@@ -79,10 +79,10 @@ final class CabinetStandbyTest extends ApiTestCase
         $statsBefore = $this->api('GET', '/api/stats?from=2026-11-01&to=2026-11-30');
 
         $r = $this->api('PUT', "/api/cabinets/$cab/active", ['active' => false]);
-        self::assertEquals(1.5, $r['futureDays'], 'Jours prévus restants, pour le message de confirmation');
+        self::assertSame(2, $r['futureDays'], 'Jours prévus restants (le matin du 20/11 compte 1), pour le message de confirmation');
         self::assertSame($before['days'], $r['planning']['days']);
         self::assertEquals($statsBefore, $this->api('GET', '/api/stats?from=2026-11-01&to=2026-11-30'));
-        self::assertEquals(['total' => 2.5, 'done' => 2, 'todo' => 0.5, 'nurses' => ['-' => 2.5]], $statsBefore['cabinets'][$cab]);
+        self::assertSame(['total' => 3, 'done' => 2, 'todo' => 1, 'nurses' => ['-' => 3]], $statsBefore['cabinets'][$cab]);
     }
 
     public function testReactivateAndUndo(): void

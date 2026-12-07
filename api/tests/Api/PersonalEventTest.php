@@ -65,7 +65,7 @@ final class PersonalEventTest extends ApiTestCase
 
         $statsAfter = $this->api('GET', '/api/stats?from=2026-11-01&to=2026-11-30');
         self::assertEquals($statsBefore['rests'], $statsAfter['rests']);
-        self::assertEquals($statsBefore['days']['total'] + 0.5, $statsAfter['days']['total'], 'Seul le jour de cabinet ajouté compte');
+        self::assertSame($statsBefore['days']['total'] + 1, $statsAfter['days']['total'], 'Seule la demi-journée de cabinet ajoutée compte (1)');
     }
 
     public function testEditAndDeleteWithUndoLeaveTheRestOfTheDayAlone(): void

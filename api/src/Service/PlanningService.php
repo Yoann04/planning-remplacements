@@ -17,7 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Règles du planning (jours de cabinet et repos voulus).
  *
- *  - Journée = 1 jour, matin ou après-midi = 0,5 jour. Deux cabinets ou deux infirmières le même jour sont possibles.
+ *  - Journée, matin ou après-midi : chacun compte 1 jour (deux demi-journées dans deux cabinets = 2). Deux cabinets ou deux infirmières le même jour sont possibles.
  *  - Une journée de repos exclut tout cabinet ; une demi-journée de repos peut coexister avec un cabinet sur l'autre moitié.
  *  - Ajouter un cabinet qui chevauche un repos retire le repos (annulable).
  *  - Ajouter un repos sur une période déjà occupée par un cabinet est refusé.

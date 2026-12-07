@@ -59,8 +59,8 @@ abstract class DemoCommand
 
     protected function report(SymfonyStyle $io, User $user, array $r, string $verb): int
     {
-        $io->success(sprintf('%s pour %s : %d cabinets (dont 1 en veille), %d infirmières, %s jours, %d repos, %d pense-bêtes, %d rendez-vous perso, du %s au %s.',
-            $verb, $user->getEmail(), $r['cabinets'], $r['nurses'], str_replace('.', ',', (string) $r['days']), $r['rests'], $r['notes'], $r['events'], $r['from'], $r['to']));
+        $io->success(sprintf('%s pour %s : %d cabinets (dont 1 en veille), %d infirmières, %d jours, %d repos, %d pense-bêtes, %d rendez-vous perso, du %s au %s.',
+            $verb, $user->getEmail(), $r['cabinets'], $r['nurses'], $r['days'], $r['rests'], $r['notes'], $r['events'], $r['from'], $r['to']));
 
         return 0;
     }

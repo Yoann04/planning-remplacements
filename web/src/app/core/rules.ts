@@ -5,8 +5,8 @@ import { Cabinet, Note, Nurse, PersonalEvent, Planning, Rest, Slot, WorkDay } fr
 export const SLOT_LABEL: Record<Slot, string> = { full: 'Journée', am: 'Matin', pm: 'Après-midi' };
 export const SLOT_ORDER: Record<Slot, number> = { full: 0, am: 1, pm: 2 };
 
-/** Journée = 1 jour, demi-journée = 0,5. */
-export const slotValue = (s: Slot) => (s === 'full' ? 1 : 0.5);
+/** Journée entière ou demi-journée : chacune compte 1 jour (règle du 07/12/2026). */
+export const slotValue = (_s: Slot) => 1;
 /** Deux périodes se chevauchent si l'une est la journée entière ou si elles sont identiques. */
 export const overlaps = (a: Slot, b: Slot) => a === 'full' || b === 'full' || a === b;
 /** Un repos sur cette période est-il impossible à cause des cabinets déjà présents ce jour-là ? */
@@ -105,7 +105,7 @@ export function legendCabinets(cabs: Cabinet[], days: WorkDay[], from: string, t
   return cabs.filter(c => used.has(c.id));
 }
 
-/** Jours encore prévus (après aujourd'hui) dans un cabinet, en jours (demi-journée = 0,5). */
+/** Jours encore prévus (après aujourd'hui) dans un cabinet, en jours (une demi-journée compte 1). */
 export function futureDays(days: WorkDay[], cabId: string, today = todayKey()): number {
   return days.filter(d => d.cabinetId === cabId && d.date > today).reduce((s, d) => s + slotValue(d.slot), 0);
 }

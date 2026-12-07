@@ -11,9 +11,10 @@ final class RulesTest extends TestCase
 {
     public function testSlotValues(): void
     {
-        self::assertSame(1.0, Slot::Full->value());
-        self::assertSame(0.5, Slot::Morning->value());
-        self::assertSame(0.5, Slot::Afternoon->value());
+        // Règle du 07/12/2026 : une demi-journée compte 1, comme une journée entière.
+        self::assertSame(1, Slot::Full->value());
+        self::assertSame(1, Slot::Morning->value());
+        self::assertSame(1, Slot::Afternoon->value());
     }
 
     #[DataProvider('overlaps')]

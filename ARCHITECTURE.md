@@ -21,7 +21,7 @@ la **simplicité** et la **justesse des règles**, pas la montée en charge.
 | Dossier | Rôle |
 |---|---|
 | `Entity/` | Modèle Doctrine : `User`, `Cabinet`, `Nurse`, `WorkDay`, `Rest`, `Note`, `PersonalEvent`, `SchoolHoliday`, `UndoLog`. Chaque ligne métier a un `owner`. |
-| `Enum/` | `Slot` (full / am / pm, avec `value()` = 1 ou 0,5 et `overlaps()`), `NoteScope`, `VacationZone`. |
+| `Enum/` | `Slot` (full / am / pm, avec `value()` = 1 pour les trois et `overlaps()`), `NoteScope`, `VacationZone`. |
 | `Dto/` | Corps de requête typés et validés (`#[MapRequestPayload]` + contraintes Validator, messages en français). |
 | `Controller/` | Fins : lisent l'utilisateur connecté, appellent un service, renvoient du JSON. |
 | `Service/` | Les règles : `PlanningService` (jours et repos), `CabinetService`, `NoteService`, `EventService` (rendez-vous perso), `StatsService`, `UndoService`, `PlanningSnapshot`. |
@@ -31,7 +31,7 @@ la **simplicité** et la **justesse des règles**, pas la montée en charge.
 
 ### Règles métier (dans `PlanningService`)
 
-- Journée = 1, demi-journée = 0,5. Plusieurs cabinets / infirmières le même jour : autorisé.
+- Journée = 1, demi-journée = 1 (depuis le 07/12/2026) : les compteurs sont toujours des nombres entiers. Deux demi-journées dans deux cabinets le même jour = 2. Le créneau (`full` / `am` / `pm`) reste enregistré tel quel : il sert aux chevauchements et à l'affichage, plus au calcul. Côté front, `slotValue()` (rules.ts) applique la même règle. Plusieurs cabinets / infirmières le même jour : autorisé.
 - `Slot::overlaps()` : la journée chevauche tout, une demi-journée chevauche la même demi-journée. **Toute la logique repos / cabinet repose sur cette seule fonction.**
 - Ajouter un cabinet qui chevauche un repos **retire le repos** (et l'annulation le remet).
 - Ajouter un repos sur une période déjà occupée est **refusé** (422, message affiché tel quel).
@@ -115,6 +115,6 @@ Migration MySQL / MariaDB (`migrations/Version20261113000000.php`). Index `(owne
 
 ## Tests
 
-- API : 50 tests PHPUnit (fonctionnels via HTTP + unitaires), base SQLite recréée à chaque lancement, horloge figée au 15/11/2026 pour tester « faits / prévus ».
+- API : 51 tests PHPUnit (fonctionnels via HTTP + unitaires), base SQLite recréée à chaque lancement, horloge figée au 15/11/2026 pour tester « faits / prévus ».
   La migration elle-même est vérifiée à la main sur MySQL (les tests construisent le schéma depuis les entités).
 - Front : 37 tests Vitest sur les fonctions pures.

@@ -5,10 +5,10 @@ import { addChoices, autoCode, cabinetNotes, contractAlerts, contractStatus, day
 const wd = (date: string, slot: WorkDay['slot'], cabinetId = 'c1'): WorkDay => ({ id: date + slot + cabinetId, date, cabinetId, nurseId: null, slot });
 
 describe('règles du planning', () => {
-  it('compte 1 pour une journée et 0,5 pour une demi-journée', () => {
+  it('compte 1 pour une journée comme pour une demi-journée (règle du 07/12/2026)', () => {
     expect(slotValue('full')).toBe(1);
-    expect(slotValue('am')).toBe(0.5);
-    expect(slotValue('pm')).toBe(0.5);
+    expect(slotValue('am')).toBe(1);
+    expect(slotValue('pm')).toBe(1);
   });
 
   it('fait se chevaucher la journée avec tout, et une demi-journée avec elle-même', () => {
@@ -32,14 +32,15 @@ describe('règles du planning', () => {
     expect(entryClash(null, 'full')).toBe(false);
   });
 
-  it('calcule jours au total, faits (aujourd\'hui inclus) et prévus', () => {
+  it('calcule jours au total, faits (aujourd\'hui inclus) et prévus ; deux demi-journées dans deux cabinets = 2', () => {
     const days = [wd('2026-11-02', 'full'), wd('2026-11-15', 'full'), wd('2026-11-26', 'am'), wd('2026-11-26', 'pm', 'c2'), wd('2026-12-01', 'full')];
-    expect(dayTotals(days, '2026-11-01', '2026-11-30', '2026-11-15')).toEqual({ total: 3, done: 2, todo: 1 });
+    expect(dayTotals(days, '2026-11-01', '2026-11-30', '2026-11-15')).toEqual({ total: 4, done: 2, todo: 2 });
+    expect(dayTotals([wd('2026-11-20', 'pm')], '2026-11-01', '2026-11-30', '2026-11-15')).toEqual({ total: 1, done: 0, todo: 1 });
   });
 
   it('écrit les quantités en français', () => {
-    expect(jours(0.5)).toBe('0,5 jour');
-    expect(jours(1.5)).toBe('1,5 jour');
+    expect(jours(0)).toBe('0 jour');
+    expect(jours(1)).toBe('1 jour');
     expect(jours(2)).toBe('2 jours');
   });
 
@@ -105,7 +106,7 @@ describe('cabinets en veille', () => {
 
   it('compte les jours encore prévus (après aujourd\'hui) dans un cabinet', () => {
     const days = [wd('2026-11-15', 'full', 'veille'), wd('2026-11-16', 'am', 'veille'), wd('2026-12-01', 'full', 'veille'), wd('2026-12-01', 'full', 'actif')];
-    expect(futureDays(days, 'veille', '2026-11-15')).toBe(1.5);
+    expect(futureDays(days, 'veille', '2026-11-15')).toBe(2);
     expect(futureDays(days, 'autre', '2026-11-15')).toBe(0);
   });
 });

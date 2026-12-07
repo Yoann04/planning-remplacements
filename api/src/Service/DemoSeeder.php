@@ -47,7 +47,7 @@ final class DemoSeeder
         return (bool) $this->em->createQuery('SELECT COUNT(c) FROM '.Cabinet::class.' c WHERE c.owner = :u')->setParameter('u', $user->getId(), 'uuid')->getSingleScalarResult();
     }
 
-    /** @return array{cabinets: int, nurses: int, days: float, rests: int, notes: int, events: int, from: string, to: string} */
+    /** @return array{cabinets: int, nurses: int, days: int, rests: int, notes: int, events: int, from: string, to: string} */
     public function seed(User $user, \DateTimeImmutable $today): array
     {
         $today = $today->setTime(0, 0);
@@ -72,7 +72,7 @@ final class DemoSeeder
         $n['PO2']->setContractEnd($today->modify('-3 days'));
         $n['SR1']->setContractEnd($today->modify('+41 days'));
 
-        $days = 0.0;
+        $days = 0;
         $rests = 0;
         $monday = $from->modify('monday this week');
         for ($d = $from; $d <= $to; $d = $d->modify('+1 day')) {
@@ -92,16 +92,16 @@ final class DemoSeeder
                 $c = $cab(substr($v, 2));
                 $this->em->persist(new WorkDay($d, $cabs[$c], $nurse($c), Slot::Afternoon));
                 ++$rests;
-                $days += 0.5;
+                ++$days;
             } elseif (str_contains($v, '/')) {
                 [$am, $pm] = array_map($cab, explode('/', $v));
                 $this->em->persist(new WorkDay($d, $cabs[$am], $nurse($am), Slot::Morning));
                 $this->em->persist(new WorkDay($d, $cabs[$pm], $nurse($pm), Slot::Afternoon));
-                $days += 1;
+                $days += 2;
             } else {
                 $c = $cab($v);
                 $this->em->persist(new WorkDay($d, $cabs[$c], $nurse($c), Slot::Full));
-                $days += 1;
+                ++$days;
             }
         }
 

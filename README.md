@@ -89,7 +89,7 @@ front et API sont vus sur la même origine, comme en production.
 cd api && php bin/phpunit
 ```
 
-50 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
+51 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
 règles repos / cabinet, annulation, suppression en cascade, compteurs, pense-bêtes d'un cabinet,
 cabinets en veille, rendez-vous perso, fins de contrat et e-mails de rappel, commandes de démo. Base SQLite jetable (`.env.test`).
 

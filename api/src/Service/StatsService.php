@@ -9,6 +9,7 @@ use App\Repository\WorkDayRepository;
 /**
  * Compteurs de « Mon activité » sur une période.
  * « Faits » = jusqu'à aujourd'hui inclus ; « prévus » = après aujourd'hui.
+ * Journée entière ou demi-journée : chacune compte 1 (deux demi-journées dans deux cabinets le même jour = 2).
  * Un repos qui chevauche un cabinet le même jour n'est pas compté (cas qui ne devrait pas exister).
  */
 final readonly class StatsService
@@ -23,16 +24,16 @@ final readonly class StatsService
     /**
      * @return array{
      *   from: string, to: string, today: string,
-     *   days: array{total: float, done: float, todo: float},
-     *   rests: array{done: float, todo: float},
-     *   cabinets: array<string, array{total: float, done: float, todo: float, nurses: array<string, float>}>,
-     *   months: array<string, float>
+     *   days: array{total: int, done: int, todo: int},
+     *   rests: array{done: int, todo: int},
+     *   cabinets: array<string, array{total: int, done: int, todo: int, nurses: array<string, int>}>,
+     *   months: array<string, int>
      * }
      */
     public function compute(User $user, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         $today = $this->today->date();
-        $total = $done = 0.0;
+        $total = $done = 0;
         $byDate = $cabinets = $months = [];
 
         foreach ($this->days->findBetween($user, $from, $to) as $w) {
@@ -43,7 +44,7 @@ final readonly class StatsService
             $byDate[$w->getDate()->format('Y-m-d')][] = $w;
 
             $cid = $w->getCabinet()->getId()->toRfc4122();
-            $c = $cabinets[$cid] ?? ['total' => 0.0, 'done' => 0.0, 'todo' => 0.0, 'nurses' => []];
+            $c = $cabinets[$cid] ?? ['total' => 0, 'done' => 0, 'todo' => 0, 'nurses' => []];
             $c['total'] += $v;
             $c[$isDone ? 'done' : 'todo'] += $v;
             $nid = $w->getNurse()?->getId()->toRfc4122() ?? '-';
@@ -54,7 +55,7 @@ final readonly class StatsService
             $months[$m] = ($months[$m] ?? 0) + $v;
         }
 
-        $restDone = $restTodo = 0.0;
+        $restDone = $restTodo = 0;
         foreach ($this->rests->findBetween($user, $from, $to) as $r) {
             if (PlanningService::restClashes($r->getSlot(), $byDate[$r->getDate()->format('Y-m-d')] ?? [])) {
                 continue;

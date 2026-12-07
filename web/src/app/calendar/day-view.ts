@@ -5,7 +5,7 @@ import { Actions } from '../core/actions';
 import { dayLabel, isoWeek, key } from '../core/dates';
 import { NoteScope, WorkDay } from '../core/models';
 import { PlanningStore } from '../core/planning.store';
-import { SLOT_LABEL, jours, num, restText, slotValue } from '../core/rules';
+import { SLOT_LABEL, jours, restText, slotValue } from '../core/rules';
 import { UiState } from '../core/ui.state';
 import { Chip } from '../shared/chip';
 import { Head } from '../shared/head';
@@ -35,7 +35,7 @@ import { DayTags } from './day-tags';
     @if (rest() === 'am') { <ng-container *ngTemplateOutlet="restCard" /> }
     @for (e of entries(); track e.id) {
       <button class="card entry kc" [style.--kc]="store.cab(e.cabinetId).color" (click)="ui.openSheet({ type: 'entry', date: k, dates: null, id: e.id })">
-        <div class="cap">{{ e.slot === 'full' ? 'Journée · 1 jour' : slotLabel[e.slot] + ' · 0,5 jour' }}</div>
+        <div class="cap">{{ slotLabel[e.slot] }} · 1 jour</div>
         <div class="who"><app-chip [entry]="e" size="xl" /><div><b>{{ store.cab(e.cabinetId).name }}</b><small>{{ store.nurse(e.nurseId) ? 'Remplace ' + store.nurse(e.nurseId)!.name : 'Sans infirmière indiquée' }}</small></div><span class="go"><app-icon name="go" [size]="18" /></span></div>
         <span class="tap">Toucher pour modifier ou supprimer</span>
       </button>
@@ -43,7 +43,7 @@ import { DayTags } from './day-tags';
     @if (rest() && rest() !== 'am') { <ng-container *ngTemplateOutlet="restCard" /> }
     <ng-template #restCard>
       <button class="card entry restcard" (click)="ui.openSheet({ type: 'rest', date: k, editing: true })">
-        <div class="cap">{{ rest() === 'full' ? 'Journée · repos voulu' : slotLabel[rest()!] + ' · ½ journée de repos' }}</div>
+        <div class="cap">{{ slotLabel[rest()!] }} · repos voulu</div>
         <div class="who"><div><b>Repos voulu</b><small>Vous ne souhaitez pas travailler</small></div><span class="go"><app-icon name="go" [size]="18" /></span></div>
         <span class="tap">Toucher pour modifier ou supprimer</span>
       </button>
@@ -103,7 +103,7 @@ export class DayView {
     const nc = new Set(es.map(e => e.cabinetId)).size;
     return {
       left: nc ? `${nc} cabinet${nc > 1 ? 's' : ''} ce jour-là` : 'Ce jour-là',
-      right: !es.length ? (r ? restText(r) : 'Aucun cabinet') : jours(tot) + (es.length > 1 ? ' (' + es.map(e => num(slotValue(e.slot))).join(' + ') + ')' : ''),
+      right: !es.length ? (r ? restText(r) : 'Aucun cabinet') : jours(tot),
     };
   });
 

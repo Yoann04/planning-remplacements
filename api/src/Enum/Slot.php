@@ -2,16 +2,17 @@
 
 namespace App\Enum;
 
-/** Période d'une journée : journée entière (1 jour) ou demi-journée (0,5 jour). */
+/** Période d'une journée : journée entière ou demi-journée. Chacune compte 1 jour (règle du 07/12/2026). */
 enum Slot: string
 {
     case Full = 'full';
     case Morning = 'am';
     case Afternoon = 'pm';
 
-    public function value(): float
+    /** Valeur dans les compteurs : 1, que ce soit une journée entière ou une demi-journée. */
+    public function value(): int
     {
-        return self::Full === $this ? 1.0 : 0.5;
+        return 1;
     }
 
     /** Deux périodes se chevauchent si l'une est la journée entière ou si elles sont identiques. */
