@@ -14,12 +14,15 @@ export class Instance {
   readonly demo = signal(remembered());
   readonly demoEmail = signal<string | null>(null);
   readonly demoPassword = signal<string | null>(null);
+  /** Les e-mails de compte partent-ils ? Sinon « Mot de passe oublié » renvoie vers l'administrateur. */
+  readonly accountEmails = signal(false);
 
   constructor() {
     inject(ApiService).health().then(h => {
       this.demo.set(!!h.demo);
       this.demoEmail.set(h.demo && h.demoEmail ? h.demoEmail : null);
       this.demoPassword.set(h.demo && h.demoEmail && h.demoPassword ? h.demoPassword : null);
+      this.accountEmails.set(!!h.accountEmails);
       try { localStorage.setItem(KEY, h.demo ? 'demo' : 'app'); } catch { /* rien */ }
     }, () => undefined);
   }

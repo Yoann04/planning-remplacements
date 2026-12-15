@@ -57,6 +57,7 @@ export class SyncService {
   private running: Promise<void> | null = null;
   private again = false;
   private failures = 0;
+  private holidaysFetched = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private savedTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -152,7 +153,8 @@ export class SyncService {
   /** Envoie la file puis récupère les nouveautés. Un seul passage à la fois ; un appel pendant un passage en relance un. */
   sync(): Promise<void> {
     if (!this.account) return Promise.resolve();
-    if (this.running) { this.again = true; return this.running; }
+    // Passage en cours : on en demande un autre, et l'appel attend la fin de ce passage suivant.
+    if (this.running) { this.again = true; return this.running.then(() => this.running ?? undefined); }
     clearTimeout(this.timer);
     this.running = this.pass().finally(() => {
       this.running = null;
@@ -162,10 +164,11 @@ export class SyncService {
   }
 
   private async pass(): Promise<void> {
-    if (!this.auth.token()) return; // session expirée : on attend la reconnexion, la file reste
+    if (this.auth.ended()) return; // session terminée : on attend la reconnexion, la file reste
     this.syncing.set(true);
     const hadPending = this.pending() > 0;
     try {
+      if (!(await this.auth.ensure())) return; // renouvellement refusé : session terminée
       if (!this.ready()) await this.fullLoad();
       await this.push();
       await this.pull();
@@ -188,6 +191,7 @@ export class SyncService {
     const [p, h] = await Promise.all([this.api.planning(), this.api.holidays()]);
     this.server.set(p);
     this.holidays.set(h);
+    this.holidaysFetched = true;
     this.ready.set(true);
     await this.persist();
   }
@@ -220,7 +224,7 @@ export class SyncService {
       server = applyChanges(server, c.changes ?? [], c.rev ?? server.rev ?? 0);
       if (!c.more) break;
     }
-    if (!this.holidays().length) this.holidays.set(await this.api.holidays());
+    if (!this.holidaysFetched) { this.holidays.set(await this.api.holidays()); this.holidaysFetched = true; } // une fois par ouverture
     this.server.set(server);
     this.queue.update(q => q.filter(o => o.status !== 'done' && o.status !== 'dropped'));
   }

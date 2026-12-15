@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AccountService } from '../core/account.service';
 import { AuthService } from '../core/auth.service';
 import { errorMessage } from '../core/auth.interceptor';
 import { Instance } from '../core/instance';
@@ -38,7 +39,12 @@ import { Icon } from '../shared/icon';
       <p class="err" role="alert">{{ err() }}</p>
       <button class="btn primary big" type="submit" [disabled]="busy()">{{ busy() ? 'Connexion…' : 'Se connecter' }}</button>
       <button class="lnk" type="button" (click)="forgot.set(true)">Mot de passe oublié ?</button>
-      @if (forgot()) { <p class="hint">Demandez à Yoann de vous créer un nouveau mot de passe.</p> }
+      @if (forgot()) {
+        @if (instance.accountEmails()) {
+          @if (sentMsg()) { <p class="hint" role="status">{{ sentMsg() }}</p> }
+          @else { <p class="hint">Entrez votre adresse ci-dessus, puis : <button class="lnk" type="button" (click)="sendReset()">recevoir un lien pour choisir un nouveau mot de passe</button>.</p> }
+        } @else { <p class="hint">Demandez à Yoann de vous créer un nouveau mot de passe.</p> }
+      }
       @if (!relogin()) { <p class="hint">Votre compte est déjà créé pour vous.</p> }
     </form>`,
 })
@@ -55,6 +61,15 @@ export class Login {
   protected forgot = signal(false);
   protected busy = signal(false);
   protected err = signal('');
+  protected sentMsg = signal('');
+  private account = inject(AccountService);
+
+  protected async sendReset(): Promise<void> {
+    const em = this.email().trim();
+    if (!/^\S+@\S+\.\S+$/.test(em)) { this.err.set('Entrez une adresse e-mail valide.'); document.getElementById('email')?.focus(); return; }
+    this.err.set('');
+    try { this.sentMsg.set((await this.account.forgot(em)).message); } catch (e) { this.err.set(errorMessage(e)); }
+  }
 
   constructor() {
     effect(() => { if (this.relogin()) this.email.set(this.auth.account() ?? ''); });
@@ -77,9 +92,7 @@ export class Login {
       await this.auth.login(em, this.password(), this.remember());
       if (this.relogin()) { this.ui.closeSheet(); this.ui.toast('Reconnectée : envoi des modifications…'); void this.sync.sync(); }
     } catch (e) {
-      const tooMany = e instanceof HttpErrorResponse && e.status === 401 && /too many/i.test(String(e.error?.message ?? ''));
-      this.err.set(tooMany ? 'Trop d\'essais. Patientez 15 minutes avant de réessayer.'
-        : e instanceof HttpErrorResponse && e.status === 401 ? 'Adresse e-mail ou mot de passe incorrect.' : errorMessage(e));
+      this.err.set(e instanceof HttpErrorResponse && e.status === 401 && typeof e.error?.error !== 'string' ? 'Adresse e-mail ou mot de passe incorrect.' : errorMessage(e));
     } finally {
       this.busy.set(false);
     }

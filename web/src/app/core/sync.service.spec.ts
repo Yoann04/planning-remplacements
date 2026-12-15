@@ -83,16 +83,17 @@ class MemoryDb {
 
 function device(server: FakeServer, db = new MemoryDb()) {
   const token = signal<string | null>('jeton');
+  const ended = signal(false);
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiService, useValue: server.api },
-      { provide: AuthService, useValue: { token, expire: () => token.set(null) } },
+      { provide: AuthService, useValue: { token, ended, ensure: () => Promise.resolve(!ended() && !!token()), expire: () => token.set(null) } },
     ],
   });
   const sync = TestBed.inject(SyncService);
   sync.db = db;
-  return { sync, db, token };
+  return { sync, db, token, ended };
 }
 
 const days = (p: Planning) => p.days.map(d => `${d.date}/${d.slot}`).sort();
@@ -260,17 +261,17 @@ describe('mode hors connexion : file d’envoi et synchronisation', () => {
   });
 
   it('session expirée : rien n’est effacé, la file attend la reconnexion', async () => {
-    const { sync, token } = device(server);
+    const { sync, token, ended } = device(server);
     await sync.start('infirmiere@exemple.fr');
     server.unauthorized = true;
     await sync.perform(p => addDays(p, ['2026-12-01'], 'c1', 'n1', 'full'));
     await sync.sync();
-    token.set(null); // ce que fait l'intercepteur sur un 401
+    token.set(null); ended.set(true); // ce que font l'intercepteur et AuthService quand le renouvellement est refusé
     expect([sync.pending(), sync.view().days.length, sync.ready()]).toEqual([1, 1, true]);
     await sync.sync();
     expect(server.pushes).toBe(0);
     server.unauthorized = false;
-    token.set('nouveau jeton'); // reconnexion
+    token.set('nouveau jeton'); ended.set(false); // reconnexion
     await sync.sync();
     expect([sync.pending(), server.state.days.length]).toEqual([0, 1]);
   });

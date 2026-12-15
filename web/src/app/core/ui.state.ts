@@ -23,7 +23,8 @@ export type Sheet =
   | { type: 'contract'; nurseId: string }
   | { type: 'settings' }
   | { type: 'review' }
-  | { type: 'relogin' };
+  | { type: 'relogin' }
+  | { type: 'account'; mode: 'password' | 'email' | 'delete' };
 
 interface Back { tab: Tab; view: View; cur: Date; actCab: string | null; cabPeriod: 'month' | 'year'; cabNurse: string; period: Period; scroll: number }
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, afterRenderEffect, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, afterRenderEffect, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivityView } from './activity/activity-view';
 import { CabinetView } from './activity/cabinet-view';
 import { DayView } from './calendar/day-view';
@@ -19,11 +19,13 @@ import { BottomBars } from './shell/bottom-bars';
 import { Login } from './shell/login';
 import { SheetHost } from './shell/sheet-host';
 import { SyncPill } from './shell/sync-pill';
+import { EntryScreen } from './shell/entry';
+import { readEntry } from './core/account.service';
 
 /** Coquille : connexion, puis une colonne façon iPhone (contenu qui défile, barres du bas, message, fenêtre). */
 @Component({
   selector: 'app-root',
-  imports: [Login, MonthView, YearView, WeekView, DayView, ActivityView, CabinetView, BottomBars, SheetHost, SyncPill],
+  imports: [Login, MonthView, YearView, WeekView, DayView, ActivityView, CabinetView, BottomBars, SheetHost, SyncPill, EntryScreen],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div id="app">
@@ -31,7 +33,9 @@ import { SyncPill } from './shell/sync-pill';
       @if (auth.loggedIn() && store.loaded()) { <app-sync-pill /> }
       <main id="main" #main [class.swipe]="ui.tab() === 'cal'"
             (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)" (touchcancel)="swipeFrom = null">
-        @if (!auth.loggedIn()) {
+        @if (entry(); as e) {
+          <app-entry [entry]="e" (finished)="closeEntry()" />
+        } @else if (!auth.loggedIn()) {
           <app-login />
         } @else if (!store.loaded()) {
           <div class="loading">
@@ -49,7 +53,7 @@ import { SyncPill } from './shell/sync-pill';
           }
         }
       </main>
-      @if (auth.loggedIn() && store.loaded()) { <app-bottom-bars /> }
+      @if (!entry() && auth.loggedIn() && store.loaded()) { <app-bottom-bars /> }
     </div>
     @if (update.ready()) {
       <div class="update" role="status"><span>Nouvelle version disponible</span><button (click)="update.apply()">Mettre à jour</button></div>
@@ -115,6 +119,14 @@ export class App {
       const y = this.ui.scrollTo();
       if (y !== null) { this.main().nativeElement.scrollTop = y; this.ui.scrollTo.set(null); }
     });
+  }
+
+  /** Lien reçu par e-mail ou par l'administrateur (invitation, nouveau mot de passe, vérification d'adresse). */
+  protected entry = signal(readEntry(location.hash));
+
+  protected closeEntry(): void {
+    history.replaceState(null, '', location.pathname + location.search); // le jeton ne reste pas dans l'adresse
+    this.entry.set(null);
   }
 
   protected logout(): void {

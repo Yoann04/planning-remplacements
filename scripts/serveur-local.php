@@ -32,11 +32,13 @@ if (str_starts_with($path, '/api/') || '/api' === $path) {
 
 $root = realpath($_SERVER['DOCUMENT_ROOT']);
 $file = realpath($root.$path);
-if ($file && is_file($file) && str_starts_with($file, $root.\DIRECTORY_SEPARATOR)) {
-    return false; // fichier de l'application : servi tel quel
+// Fichiers servis ici (et non par le serveur de PHP, qui retirerait les en-têtes de sécurité ci-dessus).
+$types = ['html' => 'text/html; charset=utf-8', 'js' => 'text/javascript', 'css' => 'text/css', 'json' => 'application/json',
+    'webmanifest' => 'application/manifest+json', 'png' => 'image/png', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon', 'txt' => 'text/plain'];
+if (!$file || !is_file($file) || !str_starts_with($file, $root.\DIRECTORY_SEPARATOR)) {
+    $file = $root.'/index.html'; // toute autre adresse : l'application
 }
-
-header('Content-Type: text/html; charset=utf-8');
-readfile($root.'/index.html');
+header('Content-Type: '.($types[strtolower(pathinfo($file, \PATHINFO_EXTENSION))] ?? 'application/octet-stream'));
+readfile($file);
 
 return true;

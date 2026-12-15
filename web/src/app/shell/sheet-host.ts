@@ -6,6 +6,7 @@ import { EntrySheet } from '../sheets/entry-sheet';
 import { EventSheet } from '../sheets/event-sheet';
 import { NoteSheet } from '../sheets/note-sheet';
 import { RestSheet } from '../sheets/rest-sheet';
+import { AccountSheet } from '../sheets/account-sheet';
 import { ReviewSheet } from '../sheets/review-sheet';
 import { SettingsSheet } from '../sheets/settings-sheet';
 import { Login } from './login';
@@ -13,7 +14,7 @@ import { Login } from './login';
 /** Fenêtre du bas (et son voile). Échap ou toucher le voile la ferme. */
 @Component({
   selector: 'app-sheet-host',
-  imports: [CabinetSheet, EntrySheet, RestSheet, NoteSheet, SettingsSheet, EventSheet, ContractSheet, ReviewSheet, Login],
+  imports: [CabinetSheet, EntrySheet, RestSheet, NoteSheet, SettingsSheet, EventSheet, ContractSheet, ReviewSheet, Login, AccountSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'ui.closeSheet()' },
   template: `
@@ -30,6 +31,7 @@ import { Login } from './login';
           @case ('settings') { <app-settings-sheet /> }
           @case ('review') { <app-review-sheet /> }
           @case ('relogin') { <app-login [relogin]="true" /> }
+          @case ('account') { <app-account-sheet [mode]="$any(sh).mode" /> }
         }
       </div>
     }`,
