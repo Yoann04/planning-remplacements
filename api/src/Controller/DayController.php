@@ -75,7 +75,7 @@ final class DayController extends ApiController
     #[Route('/rests/{date}', methods: ['PUT'], requirements: ['date' => '\d{4}-\d{2}-\d{2}'])]
     public function setRest(string $date, #[MapRequestPayload] RestInput $in): JsonResponse
     {
-        return $this->withPlanning($this->planning->setRest($this->me(), Dates::parse($date), Slot::from($in->slot)));
+        return $this->withPlanning($this->planning->setRest($this->me(), Dates::parseStored($date), Slot::from($in->slot)));
     }
 
     #[Route('/rests/{date}', methods: ['DELETE'], requirements: ['date' => '\d{4}-\d{2}-\d{2}'])]

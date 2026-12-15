@@ -1,0 +1,48 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Restauration d'une sauvegarde : bin/restore fichier.sql.gz [--base=nom]
+ *
+ * Remplace le contenu de la base de DATABASE_URL (ou de la base --base=nom, par exemple pour vérifier une sauvegarde
+ * sans toucher à la vraie). Demande de retaper le nom de la base avant de commencer. Procédure : docs/SECURITE.md.
+ */
+
+require dirname(__DIR__).'/bin/db-tools.php';
+
+$file = null;
+$target = null;
+foreach (array_slice($argv, 1) as $a) {
+    str_starts_with($a, '--base=') ? $target = substr($a, 7) : $file = $a;
+}
+if (!$file || !is_file($file)) {
+    fwrite(STDERR, "Usage : bin/restore fichier.sql.gz [--base=nom]\n");
+    exit(1);
+}
+$db = database();
+$db['name'] = $target ?: $db['name'];
+if (!preg_match('/^[A-Za-z0-9_]+$/', $db['name'])) {
+    fwrite(STDERR, "Nom de base invalide.\n");
+    exit(1);
+}
+fwrite(STDOUT, "La base « {$db['name']} » va être REMPLACÉE par le contenu de ".basename($file).".\nRetapez le nom de la base pour confirmer : ");
+if (trim((string) fgets(STDIN)) !== $db['name']) {
+    fwrite(STDOUT, "Rien n'a été fait.\n");
+    exit(1);
+}
+
+with_credentials($db, function (string $cnf) use ($db, $file): void {
+    $proc = proc_open(sprintf('mysql --defaults-extra-file=%s --default-character-set=utf8mb4 %s', escapeshellarg($cnf), escapeshellarg($db['name'])), [0 => ['pipe', 'r'], 2 => ['pipe', 'w']], $pipes);
+    $gz = gzopen($file, 'rb');
+    while (!gzeof($gz)) {
+        fwrite($pipes[0], (string) gzread($gz, 1 << 16));
+    }
+    gzclose($gz);
+    fclose($pipes[0]);
+    $err = stream_get_contents($pipes[2]);
+    if (0 !== proc_close($proc)) {
+        fwrite(STDERR, 'Échec de la restauration : '.trim((string) $err)."\n");
+        exit(1);
+    }
+});
+fwrite(STDOUT, "Restauration terminée dans « {$db['name']} ».\n");

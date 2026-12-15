@@ -1,0 +1,46 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Sauvegarde de la base (MySQL / MariaDB) : bin/backup [dossier]  (par défaut var/backups/)
+ *
+ * Fichier planning-AAAA-MM-JJ-HHMM.sql.gz, lisible seulement par le compte (droits 600). Le mot de passe de la base est
+ * lu dans DATABASE_URL et passé à mysqldump par un fichier temporaire (droits 600, effacé) : il n'apparaît ni dans la
+ * liste des processus ni à l'écran. Restauration : bin/restore. Aucune planification automatique ici (décision du 15/12/2026).
+ */
+
+require dirname(__DIR__).'/bin/db-tools.php';
+
+$dir = $argv[1] ?? dirname(__DIR__).'/var/backups';
+is_dir($dir) || mkdir($dir, 0700, true);
+$db = database();
+$file = rtrim($dir, '/').'/planning-'.date('Y-m-d-Hi').'.sql.gz';
+
+with_credentials($db, function (string $cnf) use ($db, $file): void {
+    // MySQL 8+ (en local) demande un droit d'administration pour --single-transaction, sauf avec --set-gtid-purged=OFF ;
+    // mysqldump de MariaDB (serveur) ne connaît pas cette option.
+    $mariadb = str_contains((string) shell_exec('mysqldump --version 2>&1'), 'MariaDB');
+    $cmd = sprintf('mysqldump --defaults-extra-file=%s --single-transaction --no-tablespaces --routines --default-character-set=utf8mb4 %s %s',
+        escapeshellarg($cnf), $mariadb ? '' : '--set-gtid-purged=OFF', escapeshellarg($db['name']));
+    $proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $out = gzopen($file, 'wb9');
+    chmod($file, 0600);
+    while (!feof($pipes[1])) {
+        gzwrite($out, (string) fread($pipes[1], 1 << 16));
+    }
+    gzclose($out);
+    $err = stream_get_contents($pipes[2]);
+    if (0 !== proc_close($proc)) {
+        @unlink($file);
+        fwrite(STDERR, "Échec de la sauvegarde : ".trim(preg_replace('/password\S*/i', '[masqué]', (string) $err))."\n");
+        exit(1);
+    }
+});
+
+$lines = 0;
+$gz = gzopen($file, 'rb');
+while (!gzeof($gz)) {
+    $lines += str_starts_with((string) gzgets($gz), 'INSERT INTO') ? 1 : 0;
+}
+gzclose($gz);
+printf("Sauvegarde : %s (%s Ko, %d blocs de données)\n", $file, number_format(filesize($file) / 1024, 1, ',', ' '), $lines);

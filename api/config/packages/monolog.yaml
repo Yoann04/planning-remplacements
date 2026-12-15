@@ -1,0 +1,63 @@
+monolog:
+    channels: # To see all channels, run bin/console debug:autowiring logger
+        - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+
+when@dev:
+    monolog:
+        handlers:
+            main:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+                channels: ["!event"]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine", "!console"]
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event"]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+
+# Production (décision du 15/12/2026) : deux fichiers dans var/log/, avec rotation quotidienne.
+#  - securite-AAAA-MM-JJ.log : connexions refusées, comptes créés / supprimés / désactivés, mots de passe changés,
+#    réutilisation d'un jeton (niveau notice et plus), gardé 180 jours ;
+#  - erreurs-AAAA-MM-JJ.log : les erreurs, avec ce qui les précède dans la même requête, gardé 30 jours.
+# Jamais : mots de passe, jetons, contenu des pense-bêtes (App\Logging\RedactProcessor ; requêtes SQL exclues).
+when@prod:
+    monolog:
+        handlers:
+            securite:
+                type: rotating_file
+                path: "%kernel.logs_dir%/securite.log"
+                level: notice
+                max_files: 180
+                channels: ["app", "security"]
+                formatter: monolog.formatter.json
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [401, 403, 404, 405, 422, 429]
+                channels: ["!deprecation", "!doctrine", "!event"]
+                buffer_size: 50
+            nested:
+                type: rotating_file
+                path: "%kernel.logs_dir%/erreurs.log"
+                level: info
+                max_files: 30
+                formatter: monolog.formatter.json
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine"]

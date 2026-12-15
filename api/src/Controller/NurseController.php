@@ -25,7 +25,7 @@ final class NurseController extends ApiController
         $user = $this->me();
         $nurse = $this->found($this->nurses->findOwned($user, $id), 'Infirmière introuvable.');
         $undoId = $this->undo->record($user, [UndoService::put($nurse)]);
-        $nurse->setContractEnd($in->end ? Dates::parse($in->end) : null);
+        $nurse->setContractEnd($in->end ? Dates::parseStored($in->end) : null);
         $this->em->flush();
 
         return $this->withPlanning(['undoId' => $undoId]);

@@ -5,7 +5,9 @@ namespace App\Security;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTCreatedEvent;
+use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationFailureEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Event\JWTDecodedEvent;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
@@ -27,6 +29,15 @@ final readonly class JwtListener
         if ($user instanceof User) {
             $event->setData([...$event->getData(), 'tv' => $user->getTokenVersion()]);
         }
+    }
+
+    /** Jeton absent, invalide ou expiré : message neutre en français (jamais le détail technique). */
+    #[AsEventListener(event: Events::JWT_NOT_FOUND)]
+    #[AsEventListener(event: Events::JWT_INVALID)]
+    #[AsEventListener(event: Events::JWT_EXPIRED)]
+    public function onFailure(AuthenticationFailureEvent $event): void
+    {
+        $event->setResponse(new JsonResponse(['error' => 'Session expirée : reconnectez-vous.'], 401));
     }
 
     #[AsEventListener(event: Events::JWT_DECODED)]

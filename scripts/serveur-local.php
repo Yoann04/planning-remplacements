@@ -11,6 +11,15 @@
  */
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', \PHP_URL_PATH) ?: '/';
 
+// Mêmes en-têtes de sécurité qu'en production (api/public/.htaccess), pour vérifier la politique de contenu en local.
+require_once dirname(__DIR__).'/api/src/Http/SecurityHeaders.php';
+if (!str_starts_with($path, '/api')) {
+    header('Content-Security-Policy: '.App\Http\SecurityHeaders::APP_CSP);
+    foreach (App\Http\SecurityHeaders::common() as $name => $value) {
+        header("$name: $value");
+    }
+}
+
 if (str_starts_with($path, '/api/') || '/api' === $path) {
     $public = dirname(__DIR__).'/api/public';
     $_SERVER['SCRIPT_FILENAME'] = $public.'/index.php';

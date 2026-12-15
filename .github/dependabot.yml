@@ -1,0 +1,33 @@
+# Mises à jour automatiques des dépendances (propositions de modification, jamais appliquées sans relecture).
+# Politique (README, « Mises à jour ») : Symfony reste sur la version LTS 7.4 (correctifs seulement) ;
+# Angular suit les versions mineures, les changements de version majeure sont faits à la main.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /api
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      symfony:
+        patterns: ['symfony/*']
+    ignore:
+      - dependency-name: 'symfony/*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*']
+    ignore:
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

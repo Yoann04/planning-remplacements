@@ -1,10 +1,19 @@
-# CORS restreint : seule l'origine du front (CORS_ALLOW_ORIGIN, expression régulière) peut appeler l'API.
+# CORS fermé : l'application et l'API sont sur le même domaine (en production comme en local, où le serveur Angular
+# relaie /api). Aucune origine extérieure n'est autorisée. Pour un besoin ponctuel en développement seulement :
+# CORS_ALLOW_ORIGIN dans .env.local (expression régulière), jamais en production.
 nelmio_cors:
     defaults:
         origin_regex: true
-        allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
+        allow_origin: []
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
         allow_headers: ['Content-Type', 'Authorization']
         max_age: 3600
-    paths:
-        '^/api/': null
+    paths: {}
+
+when@dev:
+    nelmio_cors:
+        defaults:
+            allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
+            allow_credentials: true
+        paths:
+            '^/api/': null

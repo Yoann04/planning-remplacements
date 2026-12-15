@@ -25,7 +25,7 @@ final class NoteService
     public function create(User $user, NoteScope $scope, string $text, ?string $date, ?string $cabinetId, ?string $nurseId): array
     {
         $note = match ($scope) {
-            NoteScope::Day => Note::forDay($user, Dates::parse($date ?? throw new BusinessRuleException('Indiquez le jour.')), $text),
+            NoteScope::Day => Note::forDay($user, Dates::parseStored($date ?? throw new BusinessRuleException('Indiquez le jour.')), $text),
             NoteScope::Cabinet => Note::forCabinet($this->cabinets->findOwned($user, (string) $cabinetId) ?? throw new BusinessRuleException('Choisissez un cabinet.'), $text),
             NoteScope::Nurse => Note::forNurse($this->nurses->findOwned($user, (string) $nurseId) ?? throw new BusinessRuleException('Choisissez une infirmière.'), $text),
         };

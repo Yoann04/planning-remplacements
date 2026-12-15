@@ -17,8 +17,20 @@ final class Dates
         return $d;
     }
 
+    /** Date à enregistrer : en plus du format, entre 2000 et 2100 (rien d'absurde en base). */
+    public static function parseStored(string $value): \DateTimeImmutable
+    {
+        $d = self::parse($value);
+        $y = (int) $d->format('Y');
+        if ($y < \App\Sync\Input::MIN_YEAR || $y > \App\Sync\Input::MAX_YEAR) {
+            throw new BusinessRuleException('Date hors de la plage acceptée (2000 à 2100).');
+        }
+
+        return $d;
+    }
+
     /**
-     * Dates uniques, triées.
+     * Dates à enregistrer, uniques, triées (même contrôle que parseStored).
      *
      * @param list<string> $values
      *
@@ -29,6 +41,6 @@ final class Dates
         $unique = array_values(array_unique($values));
         sort($unique);
 
-        return array_map(self::parse(...), $unique);
+        return array_map(self::parseStored(...), $unique);
     }
 }
