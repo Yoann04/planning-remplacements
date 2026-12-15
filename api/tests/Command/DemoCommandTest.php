@@ -94,6 +94,11 @@ final class DemoCommandTest extends ApiTestCase
         $this->em()->getConnection()->executeStatement('DELETE FROM work_day');
         self::assertSame(0, $this->runCommand('app:demo:reset')->getStatusCode());
         $again = $this->demoPlanning();
+        // Un appareil resté ouvert sur l'ancienne démo recharge tout (sinon il garderait les anciennes lignes).
+        $sync = static::getContainer()->get(\App\Sync\SyncService::class);
+        $demo = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::DEMO]);
+        self::assertSame(['reset' => true], $sync->changes($demo, $first['rev']));
+        self::assertArrayHasKey('changes', $sync->changes($demo, $again['rev']));
         self::assertCount(\count($first['days']), $again['days']);
         self::assertNotContains($id, array_column($again['cabinets'], 'id'), 'Données recréées (nouveaux identifiants)');
 

@@ -7,6 +7,8 @@ use App\Entity\Note;
 use App\Entity\Nurse;
 use App\Entity\PersonalEvent;
 use App\Entity\Rest;
+use App\Entity\SyncOp;
+use App\Entity\Tombstone;
 use App\Entity\UndoLog;
 use App\Entity\User;
 use App\Entity\WorkDay;
@@ -34,12 +36,17 @@ final class DemoSeeder
     {
     }
 
-    /** Supprime toutes les données de l'utilisateur (le compte lui-même est gardé). */
+    /**
+     * Supprime toutes les données de l'utilisateur (le compte lui-même est gardé). Suppression en bloc, donc sans traces
+     * de suppression : les appareils déjà ouverts sur ce compte sont obligés de tout recharger (sync_floor, voir SyncService).
+     */
     public function wipe(User $user): void
     {
-        foreach ([UndoLog::class, PersonalEvent::class, Note::class, Rest::class, WorkDay::class, Nurse::class, Cabinet::class] as $class) {
+        foreach ([UndoLog::class, PersonalEvent::class, Note::class, Rest::class, WorkDay::class, Nurse::class, Cabinet::class, Tombstone::class, SyncOp::class] as $class) {
             $this->em->createQuery("DELETE FROM $class x WHERE x.owner = :u")->setParameter('u', $user->getId(), 'uuid')->execute();
         }
+        $this->em->getConnection()->executeStatement('UPDATE app_user SET sync_floor = sync_rev + 1 WHERE id = ?', [$user->getId()], ['uuid']);
+        $this->em->refresh($user);
     }
 
     public function hasData(User $user): bool
