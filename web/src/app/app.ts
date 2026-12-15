@@ -35,7 +35,8 @@ import { readEntry } from './core/account.service';
             (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)" (touchcancel)="swipeFrom = null">
         @if (entry(); as e) {
           <app-entry [entry]="e" (finished)="closeEntry()" />
-        } @else if (!auth.loggedIn()) {
+        } @else if (!auth.loggedIn() || (auth.expired() && !store.loaded())) {
+          <!-- Session terminée et rien encore sur l'appareil (première ouverture de cette version) : simple écran de connexion. -->
           <app-login />
         } @else if (!store.loaded()) {
           <div class="loading">

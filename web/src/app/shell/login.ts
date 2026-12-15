@@ -72,7 +72,8 @@ export class Login {
   }
 
   constructor() {
-    effect(() => { if (this.relogin()) this.email.set(this.auth.account() ?? ''); });
+    // Compte déjà connu sur cet appareil (session expirée) : adresse déjà remplie.
+    effect(() => { const a = this.auth.account(); if (a && (this.relogin() || !this.email())) this.email.set(a); });
     // Démo : identifiants du compte de démo pré-remplis (si les champs sont encore vides).
     effect(() => {
       const de = this.instance.demoEmail(), dp = this.instance.demoPassword();
