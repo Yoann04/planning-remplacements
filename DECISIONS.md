@@ -209,3 +209,15 @@ Décision de Yoann : préparer l'ouverture à d'autres utilisatrices **dans le c
 - **Testé** : 102 tests API, 66 tests front ; dans le navigateur : reprise d'une ancienne session, invitation, mot de passe
   trop courant refusé, rechargement sans reconnexion, politique de contenu sans violation, suppression du compte en trois
   temps. **Pas encore sur un vrai iPhone.**
+- **Déployé le 15/12/2026** (accord de Yoann), d'abord sur la démo puis en production. Sauvegardes avant les migrations :
+  `~/sauvegardes/demo/planning-2026-12-15-1242.sql.gz` (démo), `~/sauvegardes/planning-2026-12-15-1243.sql.gz`
+  (`~/sauvegarde-planning.sh`) et `~/sauvegardes/bin-backup/planning-2026-12-15-1243.sql.gz` (`bin/backup`, première
+  utilisation réelle). Puis `git pull`, `composer install --no-dev`, `composer dump-env prod` (nouvelles variables :
+  jeton de 15 minutes, `ACCOUNT_EMAILS=0`), les deux migrations, vidage du cache, nouveau front.
+  Vérifié : HTTP → HTTPS en une redirection (pas de boucle), HSTS et politique de contenu sur la page, politique stricte
+  sur l'API (corrigé pendant l'essai sur la démo : `.htaccess` lisait l'adresse après réécriture, d'où `THE_REQUEST`),
+  cookie de session Secure / HttpOnly / SameSite=Strict limité à `/demo/api/auth` sur la démo, renouvellement et
+  synchronisation sur la démo ; en production : données identiques (1 compte, 4 cabinets, 8 infirmières, 122 jours,
+  51 repos, 5 pense-bêtes, 2 rendez-vous), rappels de fin de contrat toujours configurés, e-mails de compte désactivés.
+  Le navigateur intégré utilisé pour vérifier refuse les service workers des sites distants (même erreur sur l'ancienne
+  version) : le mode hors connexion en ligne reste **à vérifier sur l'iPhone**.
