@@ -221,3 +221,5 @@ Décision de Yoann : préparer l'ouverture à d'autres utilisatrices **dans le c
   51 repos, 5 pense-bêtes, 2 rendez-vous), rappels de fin de contrat toujours configurés, e-mails de compte désactivés.
   Le navigateur intégré utilisé pour vérifier refuse les service workers des sites distants (même erreur sur l'ancienne
   version) : le mode hors connexion en ligne reste **à vérifier sur l'iPhone**.
+- **15/12/2026, soir** : essais sur l'iPhone de l'utilisatrice (mode avion, application installée) validés par Yoann
+  (`docs/tests-hors-connexion.md`). Reste à observer la conservation des données sur plusieurs jours.
