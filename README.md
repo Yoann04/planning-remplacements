@@ -17,17 +17,19 @@ Captures : [`docs/captures/`](docs/captures/) · Architecture : [`ARCHITECTURE.m
 |---|---|---|---|
 | ![](docs/captures/09-fiche-cabinet.jpg) | ![](docs/captures/10-cabinets-en-veille.jpg) | ![](docs/captures/11-rdv-perso-avertissement.jpg) | ![](docs/captures/12-rdv-perso-jour.jpg) |
 
-| Instance de démonstration |
-|---|
-| ![](docs/captures/14-demo.jpg) |
+| Instance de démonstration | Hors connexion | Modifications à revoir |
+|---|---|---|
+| ![](docs/captures/14-demo.jpg) | ![](docs/captures/15-hors-connexion.png) | ![](docs/captures/16-modifications-a-revoir.jpg) |
 
 ## Arborescence
 
 ```
 api/        API Symfony (src/, tests/, migrations/, data/vacances-scolaires.json)
 web/        Front Angular (src/app/core = règles et services, calendar/, activity/, sheets/, shell/)
+shared/     Cas de calcul communs à l'API et au front (vérifiés par les deux suites de tests)
+scripts/    Serveur local qui imite la production (essais hors connexion), configuration de la démo
 prototype/  Prototype HTML cliquable qui fait foi pour les écrans et les textes
-docs/       Captures d'écran
+docs/       Captures d'écran, journal des essais hors connexion
 composer.sh Lanceur Composer (contournement d'un bug de libcurl Homebrew, voir DECISIONS.md)
 ```
 
@@ -89,16 +91,44 @@ front et API sont vus sur la même origine, comme en production.
 cd api && php bin/phpunit
 ```
 
-51 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
+67 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
 règles repos / cabinet, annulation, suppression en cascade, compteurs, pense-bêtes d'un cabinet,
-cabinets en veille, rendez-vous perso, fins de contrat et e-mails de rappel, commandes de démo. Base SQLite jetable (`.env.test`).
+cabinets en veille, rendez-vous perso, fins de contrat et e-mails de rappel, commandes de démo, synchronisation
+hors connexion. Base SQLite jetable (`.env.test`).
 
 ```bash
 npm --prefix web test -- --watch=false
 ```
 
-37 tests Vitest sur les fonctions pures : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
-dates en français, regroupement des pense-bêtes d'un cabinet, choix d'ajout sans les cabinets en veille, légende, balayage (seuils, bords, mode ajout), repère et texte des rendez-vous perso.
+61 tests Vitest : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
+dates en français, regroupement des pense-bêtes d'un cabinet, choix d'ajout sans les cabinets en veille, légende, balayage
+(seuils, bords, mode ajout), repère et texte des rendez-vous perso, moteur et file d'envoi du mode hors connexion.
+
+## Mode hors connexion
+
+L'application fonctionne **sans réseau** (cabinets, trajets) : elle s'ouvre depuis l'écran d'accueil, affiche tout le
+planning, et permet d'ajouter, modifier ou supprimer jours, repos, pense-bêtes, rendez-vous perso, cabinets et infirmières.
+Tout est enregistré sur l'appareil et envoyé au serveur dès que le réseau revient. Ce que voit l'utilisatrice :
+
+- « Hors connexion » en haut de l'écran quand le serveur est injoignable ;
+- « N modifications en attente d'envoi », puis « Tout est enregistré » quand tout est parti ;
+- « N modifications à revoir » si le serveur en a refusé une au retour du réseau (par exemple un repos sur un jour où un
+  cabinet a été ajouté depuis un autre appareil) : écran simple pour voir le jour, réessayer ou abandonner ;
+- dans Mon activité et les réglages : la dernière synchronisation.
+
+Restent impossibles sans réseau : la première connexion sur un appareil, et ce qui touche au compte (mot de passe…).
+Fonctionnement détaillé : [`ARCHITECTURE.md`](ARCHITECTURE.md) (« Hors connexion »). Essais : [`docs/tests-hors-connexion.md`](docs/tests-hors-connexion.md).
+
+Pour essayer en local avec le service worker (comme en production), compiler l'application puis lancer le serveur qui
+imite la production ; l'arrêter revient à couper le réseau :
+
+```bash
+npm --prefix web run build
+```
+
+```bash
+php -S 127.0.0.1:8080 -t web/dist/web/browser scripts/serveur-local.php
+```
 
 ## Rappels de fin de contrat
 

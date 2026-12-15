@@ -70,6 +70,8 @@ export class SyncService {
   /** Ouvre la copie locale du compte, puis synchronise. Sans copie locale ni réseau : message d'attente. */
   async start(account: string): Promise<void> {
     this.loadError.set('');
+    // Demande au navigateur de ne pas effacer la copie locale pour faire de la place (accordé ou non selon le navigateur).
+    void navigator.storage?.persist?.().catch(() => false);
     if (this.account !== account) {
       this.ready.set(false);
       const saved = await this.db.get<string>('account').catch(() => undefined);

@@ -101,3 +101,55 @@ Demande de Yoann pour l'utilisatrice : une demi-journée (matin ou après-midi) 
 - **Affichage** : plus aucun « 0,5 » : « Matin · 1 jour » dans la vue Jour, le détail « (0,5 + 0,5) » est retiré, l'aide du repos dit « chacun compte 1 jour de repos ». Le « ½ » des puces du calendrier est gardé : il indique un matin ou un après-midi, pas une quantité.
 - **Tests** : comptage mis à jour (API et front), plus un test « deux demi-journées dans deux cabinets = 2 » ; les compteurs de l'API sont vérifiés comme entiers.
 
+
+## 15/12/2026 — mode hors connexion (partie A)
+
+Décision de Yoann : priorité n°1 de l'utilisatrice, pouvoir consulter ET modifier son planning sans réseau (cabinets,
+trajets) et tout retrouver synchronisé au retour du réseau. Pas d'App Store : l'application reste une PWA.
+Spécification : `docs/offline-et-securite.md` (hors dépôt public, comme `BRIEF.md`).
+
+- **Local d'abord** plutôt qu'un cache des réponses de l'API : l'écran lit et écrit toujours la copie de l'appareil
+  (IndexedDB) et la synchronisation se fait en arrière-plan. L'utilisatrice n'a pas à savoir si elle a du réseau.
+  Tout le planning est gardé sur l'appareil (quelques centaines de lignes : pas besoin de fenêtre de dates).
+- **Le serveur reste l'autorité** : le front applique les mêmes règles (moteur `engine.ts`, pour répondre tout de suite et
+  avec les mêmes messages), le serveur les revérifie toutes (`Sync\SyncService`). Les compteurs de Mon activité sont calculés
+  sur l'appareil ; pour garantir qu'ils restent identiques à ceux de l'API, les deux suites de tests vérifient les mêmes cas
+  (`shared/regles-cas.json`) plutôt que de partager du code entre PHP et TypeScript.
+- **Opérations sur une ligne** (put / delete) plutôt que de rejouer les routes existantes : chaque opération est simple à
+  rendre idempotente (`opId`, table `sync_op`), à comparer (dernière modification) et à refuser précisément.
+- **Numéro d'ordre `rev` par compte** plutôt qu'une date comme curseur de synchronisation : des centaines de lignes peuvent
+  changer dans la même milliseconde (un cabinet supprimé), une date ferait manquer ou doubler des lignes entre deux pages.
+  `updated_at` (heure de l'appareil) sert seulement à décider quelle modification gagne.
+- **Conflits : la dernière modification gagne**, ligne par ligne, à la seconde près (égalité : la plus récemment reçue gagne).
+  Une heure d'appareil dans le futur (horloge déréglée) est ramenée à celle du serveur, pour qu'elle ne gagne pas pour toujours.
+  Les règles du planning priment : une opération qui ne les respecte plus est refusée et **gardée « à revoir »** sur
+  l'appareil (jamais jetée en silence), avec « Voir le jour », « Réessayer », « Abandonner » (confirmation).
+- **Suppressions : traces séparées** (table `tombstone`, type + identifiant) plutôt qu'un champ `deleted_at` sur chaque table :
+  les lignes restent vraiment supprimées (aucune requête existante à modifier, aucun risque d'afficher une ligne supprimée),
+  la trace ne contient aucune donnée. Purge après 180 jours, sans tâche planifiée (faite au passage lors d'un envoi) ;
+  un appareil resté hors ligne plus longtemps recharge tout. Les opérations traitées sont gardées 30 jours.
+- **« Annuler »** : la modification qui n'est pas encore partie est retirée de la file ; si une partie est déjà partie,
+  l'appareil envoie l'opération inverse (état d'avant de chaque ligne touchée, cascade comprise : un cabinet supprimé revient
+  avec ses infirmières, ses jours et ses pense-bêtes, mêmes identifiants). Une annulation n'est possible qu'une fois, depuis
+  le message qui suit la modification, comme avant. L'annulation côté serveur (`UndoLog`) reste pour les anciennes routes.
+- **Compteur « en attente »** en modifications et non en opérations (ajouter un cabinet qui retire un repos = 1 modification).
+- **Connexion** : une coupure ou un jeton expiré ne déconnecte plus et n'efface rien (avant : déconnexion au premier 401).
+  La session expirée se signale (« Reconnectez-vous pour envoyer… », même compte uniquement) ; la file attend.
+  La déconnexion volontaire efface la copie locale, avec un avertissement s'il reste des modifications non envoyées.
+  Les sessions déjà ouvertes avant cette version restent ouvertes (l'adresse du compte est lue dans le jeton).
+- **Un autre compte sur le même appareil** : la copie locale du compte précédent est effacée avant d'ouvrir la sienne.
+- **Coupure ≠ erreur** : pas de réseau (0) ou réponse « passerelle » (502, 503, 504, ce que renvoie le service worker sans
+  réseau) = « Hors connexion ». Nouvel essai 5 s, 10 s, 20 s… jusqu'à 5 min, envoi immédiat au retour du réseau.
+- **Heures en UTC** en base, quel que soit le réglage de PHP (`Kernel::boot`) : trouvé en testant, une heure enregistrée
+  sans fuseau puis relue dans un autre faussait la comparaison des modifications.
+- **Polices** gardées par le service worker (sinon l'application hors ligne s'affichait avec la police du système).
+- Les **routes classiques restent** (avec leurs tests) : la version de l'application encore en cache sur l'iPhone continue de
+  fonctionner jusqu'au toucher sur « Nouvelle version disponible ».
+- **Migration `Version20261215000000`** : colonnes `rev` et `updated_at` sur les six tables du planning, `sync_rev`,
+  `sync_floor`, `settings_rev`, `settings_updated_at` sur le compte, tables `tombstone` et `sync_op`. Aucune donnée existante
+  modifiée (leur `updated_at` prend l'heure de la migration). Vérifiée sur la base MySQL locale (253 jours intacts, schéma en
+  phase). En production : **sauvegarde de la base avant**, et seulement sur ordre de Yoann.
+- **Testé** : 16 tests API de synchronisation, 24 tests front du moteur et de la file (faux serveur : sans réseau, relance,
+  coupure pendant l'envoi, refus, Annuler, deux appareils, session expirée) et essais dans le navigateur, serveur arrêté
+  (`docs/tests-hors-connexion.md`). **Pas encore testé sur un vrai iPhone** (mode avion, application installée) : à faire
+  avec Yoann avant le déploiement ; c'est aussi là qu'on vérifiera la durée de conservation des données sur iOS.
