@@ -149,7 +149,7 @@ Spécification : `docs/offline-et-securite.md` (hors dépôt public, comme `BRIE
   `sync_floor`, `settings_rev`, `settings_updated_at` sur le compte, tables `tombstone` et `sync_op`. Aucune donnée existante
   modifiée (leur `updated_at` prend l'heure de la migration). Vérifiée sur la base MySQL locale (253 jours intacts, schéma en
   phase). En production : **sauvegarde de la base avant**, et seulement sur ordre de Yoann.
-- **Testé** : 16 tests API de synchronisation, 24 tests front du moteur et de la file (faux serveur : sans réseau, relance,
+- **Testé** : 15 tests API de synchronisation, 24 tests front du moteur et de la file (faux serveur : sans réseau, relance,
   coupure pendant l'envoi, refus, Annuler, deux appareils, session expirée) et essais dans le navigateur, serveur arrêté
   (`docs/tests-hors-connexion.md`). **Pas encore testé sur un vrai iPhone** (mode avion, application installée) : à faire
   avec Yoann avant le déploiement ; c'est aussi là qu'on vérifiera la durée de conservation des données sur iOS.
