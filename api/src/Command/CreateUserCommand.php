@@ -4,6 +4,7 @@ namespace App\Command;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Security\PasswordPolicy;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -21,6 +22,7 @@ final readonly class CreateUserCommand
         private EntityManagerInterface $em,
         private UserRepository $users,
         private UserPasswordHasherInterface $hasher,
+        private PasswordPolicy $policy,
     ) {
     }
 
@@ -31,9 +33,9 @@ final readonly class CreateUserCommand
 
             return 1;
         }
-        $password = (string) $io->askHidden('Mot de passe (10 caractères minimum)');
-        if (mb_strlen($password) < 10) {
-            $io->error('Mot de passe trop court.');
+        $password = (string) $io->askHidden('Mot de passe ('.PasswordPolicy::MIN.' caractères minimum)');
+        if ($problem = $this->policy->problem($password, $email)) {
+            $io->error($problem);
 
             return 1;
         }

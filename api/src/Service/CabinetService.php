@@ -70,7 +70,8 @@ final class CabinetService
             } elseif ($id && $this->nurses->findOwned($user, $id)) {
                 throw new BusinessRuleException("Cette infirmière appartient à un autre cabinet.");
             } else {
-                $this->em->persist(new Nurse($cabinet, $n['name'], $id && Uuid::isValid($id) ? Uuid::fromString($id) : null));
+                // Nouvelle infirmière : identifiant toujours créé par le serveur (un identifiant envoyé pourrait appartenir à un autre compte).
+                $this->em->persist(new Nurse($cabinet, $n['name']));
             }
         }
         foreach ($existing as $gone) {

@@ -1,0 +1,13 @@
+framework:
+    rate_limiter:
+        # Routes publiques de compte (invitation, inscription, mot de passe oublié…) : 10 demandes par 15 minutes et par IP.
+        comptes:
+            policy: sliding_window
+            limit: 10
+            interval: '15 minutes'
+        # Toute l'API : 300 requêtes par minute et par IP, largement au-dessus d'un usage normal (la synchronisation
+        # hors connexion envoie au plus 100 modifications par requête et réessaie de plus en plus lentement).
+        api:
+            policy: sliding_window
+            limit: 300
+            interval: '1 minute'

@@ -56,9 +56,21 @@ final class AuthTest extends ApiTestCase
         for ($i = 0; $i < 5; ++$i) {
             $this->api('POST', '/api/login', ['email' => 'infirmiere@exemple.fr', 'password' => 'mauvais']);
         }
-        $this->api('POST', '/api/login', ['email' => 'infirmiere@exemple.fr', 'password' => self::PASSWORD]);
+        $r = $this->api('POST', '/api/login', ['email' => 'infirmiere@exemple.fr', 'password' => self::PASSWORD]);
 
-        self::assertSame(401, $this->httpStatus(), 'Même le bon mot de passe est bloqué après 5 échecs');
+        self::assertSame(429, $this->httpStatus(), 'Même le bon mot de passe est bloqué après 5 échecs');
+        self::assertSame("Trop d'essais. Patientez 15 minutes avant de réessayer.", $r['error']);
+    }
+
+    public function testSameMessageForWrongPasswordAndUnknownAccount(): void
+    {
+        $this->createUser();
+        $wrong = $this->api('POST', '/api/login', ['email' => 'infirmiere@exemple.fr', 'password' => 'mauvais']);
+        $status = $this->httpStatus();
+        $unknown = $this->api('POST', '/api/login', ['email' => 'personne@exemple.fr', 'password' => 'mauvais']);
+        self::assertSame([401, 401], [$status, $this->httpStatus()]);
+        self::assertSame($wrong, $unknown, "Rien n'indique si le compte existe");
+        self::assertSame(['error' => 'Adresse e-mail ou mot de passe incorrect.'], $wrong);
     }
 
     public function testAUserCannotSeeOrTouchAnotherUsersData(): void

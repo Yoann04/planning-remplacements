@@ -28,8 +28,10 @@ final class AccountController extends ApiController
         #[Autowire('%env(bool:APP_DEMO)%')] bool $demo,
         #[Autowire('%env(default::DEMO_EMAIL)%')] ?string $demoEmail,
         #[Autowire('%env(default::DEMO_PASSWORD)%')] ?string $demoPassword,
+        \App\Account\AccountMailer $mailer,
     ): JsonResponse {
-        $out = ['status' => 'ok', 'demo' => $demo];
+        // accountEmails : les e-mails de compte partent-ils ? Sinon l'écran de connexion dit de demander à l'administrateur.
+        $out = ['status' => 'ok', 'demo' => $demo, 'accountEmails' => $mailer->enabled()];
         if ($demo && $demoEmail) {
             $out['demoEmail'] = mb_strtolower(trim($demoEmail));
             if ($demoPassword) {

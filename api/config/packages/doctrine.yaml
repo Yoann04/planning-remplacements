@@ -17,6 +17,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Entity'
                 prefix: 'App\Entity'
+        # Cloisonnement par compte (voir App\Doctrine\OwnerFilter), activé par requête HTTP authentifiée.
+        filters:
+            owner:
+                class: App\Doctrine\OwnerFilter
+                enabled: false
 
 when@test:
     doctrine:

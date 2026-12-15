@@ -1,3 +1,7 @@
 framework:
     mailer:
-        dsn: '%env(MAILER_DSN)%'
+        # « main » : rappels de fin de contrat (MAILER_DSN). « comptes » : vérification d'adresse et mot de passe oublié
+        # (ACCOUNT_MAILER_DSN, null://null par défaut : rien n'est envoyé). Choisi par l'en-tête X-Transport.
+        transports:
+            main: '%env(MAILER_DSN)%'
+            comptes: '%env(ACCOUNT_MAILER_DSN)%'

@@ -90,9 +90,10 @@ final class SyncService
         if (!\is_string($opId) || !Uuid::isValid($opId)) {
             return ['opId' => $opId, 'status' => 'rejected', 'error' => 'Modification illisible.'];
         }
-        $seen = $this->em->find(SyncOp::class, Uuid::fromString($opId));
-        if ($seen) {
-            return $seen->getOwner() === $user
+        // Lu en SQL (sans le filtre de propriétaire) : un opId déjà pris par un autre compte doit être refusé, pas réinséré.
+        $seenBy = $this->em->getConnection()->fetchOne('SELECT owner_id FROM sync_op WHERE id = ?', [Uuid::fromString($opId)], [UuidType::NAME]);
+        if (false !== $seenBy) {
+            return $seenBy === $user->getId()->toBinary()
                 ? ['opId' => $opId, 'status' => 'already']
                 : ['opId' => $opId, 'status' => 'rejected', 'error' => 'Modification illisible.'];
         }
