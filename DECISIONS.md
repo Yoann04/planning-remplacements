@@ -153,3 +153,59 @@ Spécification : `docs/offline-et-securite.md` (hors dépôt public, comme `BRIE
   coupure pendant l'envoi, refus, Annuler, deux appareils, session expirée) et essais dans le navigateur, serveur arrêté
   (`docs/tests-hors-connexion.md`). **Pas encore testé sur un vrai iPhone** (mode avion, application installée) : à faire
   avec Yoann avant le déploiement ; c'est aussi là qu'on vérifiera la durée de conservation des données sur iOS.
+
+## 15/12/2026 — sécurité et préparation à l'ouverture (partie B)
+
+Décision de Yoann : préparer l'ouverture à d'autres utilisatrices **dans le code et les règles seulement** ; ne rien changer
+à l'hébergement AlwaysData, aucun envoi d'e-mails de compte en production. État point par point : `docs/SECURITE.md`.
+
+- **Jetons : accès court + cookie de renouvellement**, plutôt que garder le jeton de 30 jours dans `localStorage`.
+  - Avant : un jeton volé (par exemple par un script injecté) valait 30 jours et ne pouvait pas être révoqué.
+  - Maintenant : jeton d'accès de 15 minutes **en mémoire** (jamais écrit sur le disque) ; la session tient par un cookie
+    **HttpOnly** (illisible par le JavaScript), **SameSite=Strict** (jamais envoyé par un autre site), limité à `/api/auth`,
+    haché en base, **renouvelé à chaque usage** ; un ancien cookie rejoué alors que son remplaçant a servi ferme toutes les
+    sessions de l'appareil (vol probable). Front et API étant sur le même domaine, le cookie ne pose aucun problème de CORS.
+  - **Compatible hors connexion** : sans réseau, rien n'expire côté appareil (l'application lit sa copie locale) ; au retour
+    du réseau, le cookie redonne un jeton. Une réponse perdue pendant un renouvellement (réseau mobile) ne déconnecte pas :
+    si le cookie de remplacement n'a jamais servi, l'appareil peut recommencer.
+  - **Révocation** : version des jetons par compte, écrite dans chaque jeton et vérifiée à chaque appel (une requête par
+    appel, négligeable ici). « Se déconnecter de tous les appareils », changement ou réinitialisation du mot de passe et
+    désactivation l'augmentent.
+  - Compromis assumés : un jeton d'accès volé reste valable 15 minutes au plus (sauf déconnexion générale, immédiate) ;
+    sans « Rester connectée », la session dure jusqu'à la fermeture du navigateur (24 h au plus).
+  - **Transition sans reconnexion** : les jetons de 30 jours déjà émis (sans version) restent acceptés jusqu'à leur
+    expiration ; la nouvelle version de l'application les échange une fois contre un cookie, puis les efface. L'ancienne
+    version encore en cache sur l'iPhone, elle, ne sait pas renouveler : après 15 minutes elle redemanderait le mot de passe.
+    **Toucher « Mettre à jour » dès l'affichage de « Nouvelle version disponible »** évite ce cas.
+- **Inscription par invitation seulement** (`app:invite`), jamais publique. Une invitation adressée à une adresse précise
+  vaut vérification de l'adresse (l'administrateur l'a choisie) ; une invitation ouverte demande la vérification par e-mail.
+- **E-mails de compte désactivés** (`ACCOUNT_EMAILS=0`) avec un transport séparé (`ACCOUNT_MAILER_DSN`) : le SMTP des
+  rappels de fin de contrat, déjà configuré en production, ne sert donc **pas** pour ces e-mails. « Mot de passe oublié »
+  dit alors de demander à l'administrateur, et le changement d'adresse est masqué. En local, transport « fichier » maison.
+- **Liens de compte avec le jeton après « # »** : jamais envoyé au serveur dans l'adresse, donc jamais dans un journal ;
+  retiré de la barre d'adresse dès son utilisation.
+- **Mots de passe** : 12 caractères, pas de règle de composition, liste locale de mots de passe courants plutôt que
+  l'API « Have I Been Pwned » (aucun appel extérieur, fonctionne sans réseau côté serveur). Mots de passe existants non revérifiés.
+- **Filtre Doctrine de propriétaire** en plus des contrôles de chaque route (défense en profondeur), actif seulement pendant
+  une requête HTTP authentifiée et coupé à sa fin (trouvé en testant : sinon il restait actif pour une commande lancée dans
+  le même processus). Littéral hexadécimal pour MySQL / MariaDB, converti en texte pour SQLite (tests).
+- **Corrigé en route** : les anciennes routes reprenaient l'identifiant envoyé pour une nouvelle infirmière (« Enregistrer
+  le cabinet ») ; un identifiant d'un autre compte provoquait une erreur 500. L'identifiant est maintenant toujours créé par
+  le serveur.
+- **Politique de contenu stricte** (pas de script en ligne) : l'optimisation d'Angular qui injectait un petit script pour
+  charger la feuille de style est désactivée (`inlineCritical: false`). Les en-têtes ont une seule source (`SecurityHeaders`),
+  recopiée dans `.htaccess` et vérifiée par un test. Redirection HTTPS et en-têtes dans `.htaccess` : **à vérifier d'abord
+  sur la démo** après déploiement (même serveur).
+- **Journaux** : Monolog ajouté (sécurité 180 jours, erreurs 30 jours, fichiers dans `var/log/` du serveur) ; requêtes SQL
+  jamais journalisées (elles contiendraient les pense-bêtes).
+- **Sauvegarde** : `bin/backup` / `bin/restore` en PHP (lisent `DATABASE_URL`, mot de passe passé par un fichier temporaire).
+  Restauration testée en local dans la base elle-même (le compte local n'a pas le droit de créer une autre base).
+- **Dépendances** : `lcobucci/jwt` 5.7.0 (alerte ECDSA sans effet ici, RS256), `css-what` (outil de compilation) ; vérification
+  GitHub (tests, `composer audit`, `npm audit`, gitleaks) et Dependabot (Symfony limité à la LTS 7.4).
+- **Migration `Version20261215120000`** : `token_version`, `email_verified_at` (rempli pour les comptes existants),
+  `pending_email`, `disabled_at` sur le compte ; tables `refresh_token` et `account_token`. Vérifiée sur la base MySQL locale.
+- **Pas fait / à décider** : durées de conservation, compte inactif, double authentification, polices hébergées sur le
+  serveur (Google Fonts reçoit l'adresse IP), avis juridique (voir `docs/SECURITE.md`).
+- **Testé** : 102 tests API, 66 tests front ; dans le navigateur : reprise d'une ancienne session, invitation, mot de passe
+  trop courant refusé, rechargement sans reconnexion, politique de contenu sans violation, suppression du compte en trois
+  temps. **Pas encore sur un vrai iPhone.**

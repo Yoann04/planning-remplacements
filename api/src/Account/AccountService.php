@@ -233,6 +233,9 @@ final readonly class AccountService
 
     private function newToken(string $type, ?User $user, ?string $email, \DateTimeImmutable $expires): string
     {
+        // Ménage au passage : liens expirés depuis plus de 30 jours.
+        $this->em->createQuery('DELETE FROM App\Entity\AccountToken t WHERE t.expiresAt < :limit')
+            ->setParameter('limit', Utc::now($this->clock)->modify('-30 days'), 'datetime_immutable')->execute();
         $raw = bin2hex(random_bytes(32));
         $this->em->persist(new AccountToken($type, hash('sha256', $raw), $user, $email, $expires, Utc::now($this->clock)));
         $this->em->flush();

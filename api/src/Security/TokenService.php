@@ -44,6 +44,9 @@ final readonly class TokenService
     /** Nouvelle session sur un appareil : cookie de renouvellement. */
     public function start(User $user, bool $remember, Request $request, ?Uuid $family = null): Cookie
     {
+        // Ménage au passage : jetons du compte expirés depuis plus d'un jour (aucune tâche planifiée nécessaire).
+        $this->em->createQuery('DELETE FROM App\Entity\RefreshToken r WHERE r.user = :u AND r.expiresAt < :limit')
+            ->setParameter('u', $user->getId(), UuidType::NAME)->setParameter('limit', Utc::now($this->clock)->modify('-1 day'), 'datetime_immutable')->execute();
         [, $cookie] = $this->issue($user, $remember, $request, $family ?? Uuid::v7());
         $this->em->flush();
 

@@ -17,9 +17,9 @@ Captures : [`docs/captures/`](docs/captures/) · Architecture : [`ARCHITECTURE.m
 |---|---|---|---|
 | ![](docs/captures/09-fiche-cabinet.jpg) | ![](docs/captures/10-cabinets-en-veille.jpg) | ![](docs/captures/11-rdv-perso-avertissement.jpg) | ![](docs/captures/12-rdv-perso-jour.jpg) |
 
-| Instance de démonstration | Hors connexion | Modifications à revoir |
-|---|---|---|
-| ![](docs/captures/14-demo.jpg) | ![](docs/captures/15-hors-connexion.png) | ![](docs/captures/16-modifications-a-revoir.jpg) |
+| Instance de démonstration | Hors connexion | Modifications à revoir | Invitation | Mon compte |
+|---|---|---|---|---|
+| ![](docs/captures/14-demo.jpg) | ![](docs/captures/15-hors-connexion.png) | ![](docs/captures/16-modifications-a-revoir.jpg) | ![](docs/captures/18-invitation.jpg) | ![](docs/captures/17-reglages-compte.jpg) |
 
 ## Arborescence
 
@@ -29,7 +29,8 @@ web/        Front Angular (src/app/core = règles et services, calendar/, activi
 shared/     Cas de calcul communs à l'API et au front (vérifiés par les deux suites de tests)
 scripts/    Serveur local qui imite la production (essais hors connexion), configuration de la démo
 prototype/  Prototype HTML cliquable qui fait foi pour les écrans et les textes
-docs/       Captures d'écran, journal des essais hors connexion
+docs/       Captures, journal des essais hors connexion, SECURITE.md, gabarits de conformité (provisoires)
+.github/    Vérification à chaque envoi (tests, audits, secrets) et Dependabot
 composer.sh Lanceur Composer (contournement d'un bug de libcurl Homebrew, voir DECISIONS.md)
 ```
 
@@ -91,18 +92,27 @@ front et API sont vus sur la même origine, comme en production.
 cd api && php bin/phpunit
 ```
 
-67 tests : connexion et jeton, mot de passe haché, limitation des tentatives, isolation entre utilisateurs,
-règles repos / cabinet, annulation, suppression en cascade, compteurs, pense-bêtes d'un cabinet,
-cabinets en veille, rendez-vous perso, fins de contrat et e-mails de rappel, commandes de démo, synchronisation
+102 tests : connexion, sessions et jetons (renouvellement, réutilisation, révocation), comptes (invitation, mot de passe
+oublié, vérification, export, suppression), isolation de chaque route entre comptes, validation, en-têtes de sécurité,
+journaux, règles repos / cabinet, annulation, suppression en cascade, compteurs, pense-bêtes d'un cabinet, cabinets en
+veille, rendez-vous perso, fins de contrat et e-mails de rappel, commandes de démo et d'administration, synchronisation
 hors connexion. Base SQLite jetable (`.env.test`).
 
 ```bash
 npm --prefix web test -- --watch=false
 ```
 
-61 tests Vitest : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
+66 tests Vitest : demi-journées, chevauchements, jours faits / prévus, jours fériés (Pâques), vacances par zone,
 dates en français, regroupement des pense-bêtes d'un cabinet, choix d'ajout sans les cabinets en veille, légende, balayage
-(seuils, bords, mode ajout), repère et texte des rendez-vous perso, moteur et file d'envoi du mode hors connexion.
+(seuils, bords, mode ajout), repère et texte des rendez-vous perso, moteur et file d'envoi du mode hors connexion,
+session (jeton en mémoire, renouvellement, reprise des anciennes sessions).
+
+Tout vérifier d'un coup (tests, audits des dépendances, recherche de secrets avec gitleaks) — la même vérification tourne
+sur GitHub à chaque envoi (`.github/workflows/verification.yml`) :
+
+```bash
+scripts/verifier.sh
+```
 
 ## Mode hors connexion
 
@@ -129,6 +139,33 @@ npm --prefix web run build
 ```bash
 php -S 127.0.0.1:8080 -t web/dist/web/browser scripts/serveur-local.php
 ```
+
+## Sécurité et comptes
+
+État détaillé, point par point (isolation, connexion, comptes, validation, en-têtes, secrets, dépendances, journaux,
+sauvegardes, administration, RGPD), avec ce qui n'est pas couvert : [`docs/SECURITE.md`](docs/SECURITE.md).
+
+- **Connexion** : jeton d'accès de 15 minutes gardé en mémoire, session tenue par un cookie HttpOnly renouvelé à chaque
+  usage ; « Se déconnecter de tous les appareils » dans les réglages.
+- **Comptes sur invitation seulement**, créée par l'administrateur ; le lien (à usage unique, 7 jours) est à transmettre
+  à la personne :
+
+```bash
+php bin/console app:invite prenom.nom@exemple.fr
+```
+
+- **Administration** (jamais le contenu des plannings) : `app:user:list`, `app:user:disable <adresse>` (`--reactiver`),
+  `app:user:delete <adresse>`, `app:user:create <adresse>` (mot de passe en saisie masquée).
+- **Dans l'application** (réglages) : changer de mot de passe, télécharger ses données, supprimer son compte.
+- **E-mails de compte** (mot de passe oublié, vérification et changement d'adresse) : **désactivés** (`ACCOUNT_EMAILS=0`,
+  décision du 15/12/2026) ; l'application dit alors de demander à l'administrateur. En local, pour les essayer :
+  `ACCOUNT_EMAILS=1` et `ACCOUNT_MAILER_DSN=fichier://defaut` dans `api/.env.local` (messages écrits dans `api/var/mails/`).
+- **Sauvegarde / restauration** : `php bin/backup`, `php bin/restore <fichier>` (voir `docs/SECURITE.md`).
+- **Mises à jour** : Symfony reste sur la version LTS 7.4 (correctifs seulement, proposés par Dependabot chaque semaine) ;
+  Angular suit les versions mineures, un changement de version majeure se fait à la main avec les tests.
+  `composer audit` et `npm audit` font partie de la vérification (et tournent chaque lundi sur GitHub).
+- Gabarits **provisoires** (confidentialité, conditions, mentions légales), à compléter et faire valider, non publiés :
+  [`docs/conformite/`](docs/conformite/).
 
 ## Rappels de fin de contrat
 
@@ -220,10 +257,13 @@ Première installation (déjà faite) :
 4. Comptes : `php bin/console app:user:create <e-mail>` en SSH (mot de passe tapé en masqué).
 5. Sur l'iPhone : ouvrir le site dans Safari → Partager → « Sur l'écran d'accueil ».
 
-Mise à jour (s'il y a une nouvelle migration : sauvegarder la base d'abord, voir `DECISIONS.md` du 16/11) :
+Mise à jour (s'il y a une nouvelle migration : sauvegarder la base d'abord, voir `DECISIONS.md` du 16/11 ; si
+`api/.env` a de nouvelles variables : relancer `composer dump-env prod` sur le serveur) :
 
 ```bash
 npm --prefix web run build
 rsync -az web/dist/web/browser/ <compte>@ssh-<compte>.alwaysdata.net:planning/api/public/
-ssh <compte>@ssh-<compte>.alwaysdata.net 'cd planning && git pull && cd api && composer install --no-dev -o && php bin/console doctrine:migrations:migrate -n && php bin/console cache:clear'
+ssh <compte>@ssh-<compte>.alwaysdata.net 'cd planning && git pull && cd api && composer install --no-dev -o && composer dump-env prod && php bin/console doctrine:migrations:migrate -n && php bin/console cache:clear'
 ```
+
+Modèle de `api/.env.local` (sans valeur réelle) : [`api/.env.example`](api/.env.example).

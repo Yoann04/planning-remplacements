@@ -28,7 +28,10 @@ la **simplicité** et la **justesse des règles**, pas la montée en charge.
 | `Service/` | Les règles : `PlanningService` (jours et repos), `CabinetService`, `NoteService`, `EventService` (rendez-vous perso), `StatsService`, `UndoService`, `PlanningSnapshot`. |
 | `Repository/` | Requêtes, toujours filtrées par propriétaire (`findOwned`). |
 | `EventSubscriber/ApiExceptionSubscriber` | Toute erreur `/api` devient `{"error": "message en français"}` avec le bon code (422, 404…). |
-| `Command/` | `app:user:create` (pas d'inscription publique), `app:holidays:import`, `app:contracts:remind` (e-mails de fin de contrat, tâche quotidienne), `app:demo:seed` / `app:demo:reset` (instance de démo seulement, `APP_DEMO=1`). |
+| `Command/` | `app:invite`, `app:user:create`, `app:user:list`, `app:user:disable`, `app:user:delete` (administration, sans accès au contenu des plannings), `app:holidays:import`, `app:contracts:remind` (e-mails de fin de contrat, tâche quotidienne), `app:demo:seed` / `app:demo:reset` (instance de démo seulement, `APP_DEMO=1`). |
+| `Sync/` | Mode hors connexion : `SyncService` (opérations envoyées par les appareils, changements depuis un numéro), `SyncListener` (numéros d'ordre, traces de suppression). |
+| `Security/`, `Account/` | Connexion et jetons (`TokenService`, `JwtListener`, `LoginHandler`, `PasswordPolicy`), comptes (`AccountService`, `AccountMailer`). |
+| `Doctrine/`, `Http/`, `Logging/` | Filtre de propriétaire, en-têtes de sécurité, masquage des journaux. |
 
 ### Règles métier (dans `PlanningService`)
 
@@ -110,13 +113,34 @@ deviner l'état du serveur : un seul aller-retour, aucune désynchronisation pos
 
 ### Sécurité
 
-- **JWT** (LexikJWTAuthenticationBundle, RS256) : `POST /api/login` renvoie un jeton signé valable 30 jours ; toutes les autres routes `/api` l'exigent (pare-feu sans session).
-- **Mots de passe hachés** avec l'algorithme recommandé par PHP (`auto`), re-hachés automatiquement s'il évolue.
-- **Limitation des tentatives** : 5 échecs en 15 minutes bloquent la connexion (par e-mail et par IP).
-- **Cloisonnement** : toute lecture passe par `findOwned($user, $id)`. Un identifiant d'un autre utilisateur répond 404, comme s'il n'existait pas (testé pour cabinets, jours, pense-bêtes, annulations).
-- **Validation côté serveur** de toutes les entrées (dates strictes, couleurs, longueurs, choix), indépendante du front.
-- **CORS restreint** à l'origine du front (`CORS_ALLOW_ORIGIN`) ; en production front et API partagent le domaine.
-- **Secrets hors de git** : `.env.local` et clés `config/jwt/*.pem` ignorés ; `.env` ne contient que des valeurs d'exemple.
+État détaillé point par point, tests associés et limites : [`docs/SECURITE.md`](docs/SECURITE.md).
+
+- **Connexion** (`Security/`) : `POST /api/login` → jeton d'accès **JWT RS256 de 15 minutes** (gardé en mémoire par
+  l'application) + **cookie de renouvellement** HttpOnly, Secure, SameSite=Strict, limité à `/api/auth`, dont seule
+  l'empreinte est en base (`RefreshToken`), renouvelé à chaque usage avec détection de réutilisation (`TokenService`).
+  Chaque jeton porte la **version des jetons** du compte (`JwtListener`) : l'augmenter coupe toutes les sessions
+  (« Se déconnecter de tous les appareils », mot de passe changé, compte désactivé).
+- **Comptes** (`Account/`) : inscription **par invitation** seulement, mot de passe oublié, vérification et changement
+  d'adresse (jetons à usage unique `AccountToken`, hachés, expirants), export JSON, suppression totale. E-mails de compte
+  par un transport séparé, désactivés par défaut (`ACCOUNT_EMAILS`).
+- **Mots de passe** : hachage `auto` de Symfony (bcrypt aujourd'hui), 12 caractères au moins, mots de passe courants
+  refusés (`PasswordPolicy`, liste locale). 5 essais ratés / 15 min par adresse et par IP, même message si le compte n'existe pas.
+- **Cloisonnement** à deux niveaux : `findOwned($user, $id)` dans chaque route, **et** un filtre Doctrine (`Doctrine\OwnerFilter`)
+  activé pour toute requête HTTP authentifiée, qui ajoute `owner_id = compte connecté` à toute lecture. Un identifiant d'un
+  autre compte se comporte comme inexistant. `IsolationTest` essaie chaque route de l'API et échoue si une route est oubliée.
+- **Administration** : commandes `app:invite`, `app:user:list`, `app:user:disable`, `app:user:delete`. **Confidentialité par
+  conception** : aucune commande ni aucun écran ne permet à l'administrateur de voir le planning d'une autre personne
+  (seulement l'adresse, la date de création et l'état du compte) ; les commandes tournent sans le filtre de propriétaire
+  mais n'affichent aucun contenu.
+- **Validation côté serveur** de toutes les entrées (formats, longueurs, choix stricts, dates entre 2000 et 2100) ;
+  propriétaire, identifiants et statut imposés par le serveur.
+- **HTTP** (`Http\SecurityHeaders`, une seule source) : CSP stricte sans script en ligne, HSTS, `nosniff`, `no-referrer`,
+  `Permissions-Policy`, pas d'affichage dans un cadre, `Cache-Control: no-store` sur l'API ; HTTPS obligatoire
+  (`.htaccess`) ; CORS fermé hors développement ; erreurs neutres en français ; 300 requêtes / min / IP sur l'API.
+- **Journaux** (`Logging\RedactProcessor`, Monolog) : sécurité 180 jours, erreurs 30 jours, sans mot de passe, jeton ni
+  contenu saisi.
+- **Secrets hors de git** : `.env.local` et clés `config/jwt/*.pem` ignorés, modèle `api/.env.example`, historique vérifié
+  par gitleaks ; sauvegarde / restauration par `bin/backup` et `bin/restore`.
 
 ### Base de données
 
@@ -136,7 +160,8 @@ Migration MySQL / MariaDB (`migrations/Version20261113000000.php`). Index `(owne
 | `core/local-api.ts` | Mêmes méthodes que les modifications d'`api.service.ts`, appliquées sur l'appareil. |
 | `core/stats.ts` | Compteurs de « Mon activité » (même calcul que `StatsService`). |
 | `core/api.service.ts` | Un appel HTTP par route de l'API. |
-| `core/auth.service.ts` + `auth.interceptor.ts` | Jeton JWT (localStorage si « Rester connectée », sinon sessionStorage) et adresse du compte ; ajout de l'en-tête ; jeton refusé = session expirée, sans rien effacer. |
+| `core/auth.service.ts` + `auth.interceptor.ts` | Jeton d'accès **en mémoire**, renouvelé par le cookie (une fois, puis nouvel essai de l'appel) ; adresse du compte gardée sur l'appareil ; anciennes sessions reprises ; coupure réseau ≠ fin de session. |
+| `core/account.service.ts` | Compte : invitation, mot de passe, adresse, export, suppression (réseau obligatoire). |
 | `core/planning.store.ts` | Le planning (la vue de `SyncService`) en **signaux** + index par date ; `run()` affiche le message avec « Annuler ». |
 | `core/ui.state.ts` | L'état de l'écran (onglet, vue, jour courant, sélection, fenêtre ouverte, « Retour »). Aucune donnée métier. |
 | `core/actions.ts` | Les actions de l'utilisatrice et **tous les messages en français**, au même endroit. |
@@ -166,8 +191,9 @@ Migration MySQL / MariaDB (`migrations/Version20261113000000.php`). Index `(owne
 
 ## Tests
 
-- API : 67 tests PHPUnit (fonctionnels via HTTP + unitaires), base SQLite recréée à chaque lancement, horloge figée au 15/11/2026 pour tester « faits / prévus ». `SyncTest` couvre la synchronisation (idempotence, dernière modification gagnante, traces de suppression, refus expliqués, pages, purge, isolation entre comptes).
+- API : 102 tests PHPUnit (fonctionnels via HTTP + unitaires), base SQLite recréée à chaque lancement, horloge figée au 15/11/2026 pour tester « faits / prévus ». `SyncTest` couvre la synchronisation (idempotence, dernière modification gagnante, traces de suppression, refus expliqués, pages, purge, isolation entre comptes).
   La migration elle-même est vérifiée à la main sur MySQL (les tests construisent le schéma depuis les entités).
-- Front : 61 tests Vitest : fonctions pures, moteur hors connexion (`engine.spec.ts`), file d'envoi face à un faux serveur (`sync.service.spec.ts` : sans réseau, relance de l'application, coupure pendant l'envoi, refus, Annuler, deux appareils, session expirée).
+- Sécurité : `IsolationTest` (chaque route), `SessionTest`, `AccountTest`, `ValidationTest`, `SecurityHeadersTest`, `LoggingTest`.
+- Front : 66 tests Vitest : session (`auth.service.spec.ts`), fonctions pures, moteur hors connexion (`engine.spec.ts`), file d'envoi face à un faux serveur (`sync.service.spec.ts` : sans réseau, relance de l'application, coupure pendant l'envoi, refus, Annuler, deux appareils, session expirée).
 - Mêmes cas de calcul des deux côtés : `shared/regles-cas.json` (`RulesParityTest.php`, `stats.spec.ts`).
 - Essais de bout en bout dans le navigateur, serveur arrêté : voir `docs/tests-hors-connexion.md`.
