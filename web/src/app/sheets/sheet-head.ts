@@ -22,7 +22,7 @@ export class SheetHead {
   template: `
     @if (confirming()) {
       <div class="card"><p><strong>{{ question() }}</strong></p>
-        <div class="row"><button class="btn" (click)="confirming.set(false)">Non, garder</button><button class="btn danger primary" (click)="confirmed.emit()">Supprimer</button></div></div>
+        <div class="row"><button class="btn" (click)="confirming.set(false)">Non, garder</button><button class="btn danger primary" (click)="confirmed.emit()">{{ confirmLabel() }}</button></div></div>
     } @else {
       <button class="btn text danger" (click)="confirming.set(true)">{{ label() }}</button>
     }`,
@@ -30,6 +30,7 @@ export class SheetHead {
 export class DeleteBlock {
   readonly label = input.required<string>();
   readonly question = input.required<string>();
+  readonly confirmLabel = input('Supprimer');
   readonly confirmed = output<void>();
   protected confirming = signal(false);
 }

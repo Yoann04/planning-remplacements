@@ -168,6 +168,7 @@ final class PlanningRulesTest extends ApiTestCase
 
         $r = $this->api('POST', '/api/undo/'.$r['undoId']);
         $sort = static function (array $p): array {
+            unset($p['rev']); // numéro de synchronisation : avance à chaque modification
             foreach ($p as &$rows) {
                 if (array_is_list($rows)) {
                     usort($rows, static fn ($a, $b) => $a['id'] <=> $b['id']);

@@ -1,18 +1,19 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
-import { ApiService } from '../core/api.service';
-import { MONTHS, cap, monthRange, yearRange } from '../core/dates';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MONTHS, cap, monthRange, todayKey, yearRange } from '../core/dates';
 import { PlanningStore } from '../core/planning.store';
 import { contractAlerts, num } from '../core/rules';
+import { computeStats } from '../core/stats';
+import { SyncStatus } from '../shell/sync-status';
 import { Period, UiState } from '../core/ui.state';
 import { DatePickers } from '../shared/date-pickers';
 import { Head } from '../shared/head';
 import { Icon } from '../shared/icon';
 
-/** « Mon activité » : compteurs calculés par l'API (/api/stats) pour le mois, l'année ou depuis le début. */
+/** « Mon activité » : compteurs du mois, de l'année ou depuis le début, calculés sur l'appareil (fonctionne sans réseau). */
 @Component({
   selector: 'app-activity-view',
-  imports: [Head, Icon, DatePickers, NgTemplateOutlet],
+  imports: [Head, Icon, DatePickers, NgTemplateOutlet, SyncStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -20,11 +21,8 @@ import { Icon } from '../shared/icon';
     <div class="seg" role="group" aria-label="Période">
       @for (p of periods; track p[0]) { <button [attr.aria-pressed]="ui.period() === p[0]" (click)="ui.setPeriod(p[0])">{{ p[1] }}</button> }
     </div>
-    @if (stats.error()) {
-      <div class="empty"><p>Impossible de charger les compteurs.</p><button class="btn" (click)="stats.reload()">Réessayer</button></div>
-    } @else {
-      @let s = stats.value();
-      <div class="tiles" [style.opacity]="stats.isLoading() ? .6 : 1">
+    @let s = stats();
+      <div class="tiles">
         <div class="tile dark"><b>{{ num(s?.days?.total ?? 0) }}</b><span>jours au total</span></div>
         <div class="tile"><b>{{ num(s?.days?.done ?? 0) }}</b><span>jours faits</span></div>
         <div class="tile"><b>{{ num(s?.days?.todo ?? 0) }}</b><span>jours prévus</span></div>
@@ -63,14 +61,12 @@ import { Icon } from '../shared/icon';
           @for (m of months(); track m.k) { <div class="mrow"><span>{{ m.label }}</span><div class="bar"><i [style.width.%]="m.pct"></i></div><b>{{ num(m.v) }} j</b></div> }
         </div>
       }
-    }
     <button class="btn text" (click)="ui.openSheet({ type: 'settings' })">Réglages</button>
-    <p class="foot">Vos données sont enregistrées sur le serveur et liées à votre compte.</p>`,
+    <app-sync-status />`,
 })
 export class ActivityView {
   protected ui = inject(UiState);
   private store = inject(PlanningStore);
-  private api = inject(ApiService);
   protected num = num;
   protected periods: [Period, string][] = [['month', 'Ce mois'], ['year', 'Cette année'], ['all', 'Tout']];
 
@@ -79,14 +75,11 @@ export class ActivityView {
     return p === 'month' ? monthRange(c) : p === 'year' ? yearRange(c) : ['1900-01-01', '2999-12-31'];
   });
 
-  /** Rechargé quand la période change ou quand le planning est modifié. */
-  protected stats = resource({
-    params: () => ({ range: this.range(), v: this.store.version() }),
-    loader: ({ params }) => this.api.stats(params.range[0], params.range[1]),
-  });
+  /** Recalculés quand la période ou le planning change. */
+  protected stats = computed(() => { const [from, to] = this.range(); return computeStats(this.store.planning(), from, to, todayKey()); });
 
   protected cards = computed(() => {
-    const s = this.stats.value(), by = s?.cabinets ?? {};
+    const s = this.stats(), by = s.cabinets;
     const max = Math.max(1, ...this.store.cabinets().map(c => by[c.id]?.total ?? 0));
     return this.store.cabinets().map(c => {
       const b = by[c.id], notes = this.store.cabNotes(c.id);
@@ -103,7 +96,7 @@ export class ActivityView {
   protected standby = computed(() => this.cards().filter(c => !c.active));
 
   protected months = computed(() => {
-    const ms = this.stats.value()?.months ?? {}, ks = Object.keys(ms).sort(), max = Math.max(1, ...ks.map(k => ms[k]));
+    const ms = this.stats().months, ks = Object.keys(ms).sort(), max = Math.max(1, ...ks.map(k => ms[k]));
     return ks.map(k => { const [y, m] = k.split('-'); return { k, v: ms[k], pct: Math.round((ms[k] / max) * 100), label: `${cap(MONTHS[+m - 1])} ${y}` }; });
   });
 }

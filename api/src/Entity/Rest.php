@@ -12,8 +12,10 @@ use Symfony\Component\Uid\Uuid;
 /** « Repos voulu » : jour ou demi-journée où l'utilisatrice ne souhaite pas travailler. Un seul par jour. */
 #[ORM\Entity(repositoryClass: RestRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_rest_owner_date', columns: ['owner_id', 'date'])]
-class Rest
+class Rest implements Synced
 {
+    use SyncFields;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -34,6 +36,16 @@ class Rest
         $this->owner = $owner;
         $this->date = $date;
         $this->slot = $slot;
+    }
+
+    public static function syncType(): string
+    {
+        return 'rest';
+    }
+
+    public function getOwner(): User
+    {
+        return $this->owner;
     }
 
     public function getId(): Uuid

@@ -14,6 +14,8 @@ export interface PersonalEvent { id: string; date: string; slot: Slot; label: st
 export interface Note { id: string; scope: NoteScope; date: string | null; cabinetId: string | null; nurseId: string | null; text: string }
 
 export interface Planning {
+  /** Numéro de synchronisation du serveur au moment de cette copie (voir GET /api/sync/changes). */
+  rev?: number;
   user: { email: string; zone: Zone };
   cabinets: Cabinet[];
   nurses: Nurse[];

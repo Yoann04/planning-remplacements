@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { Change, WireOp } from './engine';
 import { Mutation, NoteScope, Planning, SchoolHoliday, Slot, Stats, Zone } from './models';
 
 export interface CabinetPayload {
@@ -48,4 +49,8 @@ export class ApiService {
   deleteNote = (id: string) => this.send('DELETE', `/notes/${id}`);
 
   undo = (id: string) => this.send('POST', `/undo/${id}`);
+
+  /** Mode hors connexion : envoi de la file, puis nouveautés depuis le numéro `since`. */
+  push = (ops: WireOp[]) => this.send<{ results: { opId: string; status: string; error?: string }[] }>('POST', '/sync', { ops });
+  changes = (since: number) => this.send<{ reset?: boolean; rev?: number; more?: boolean; changes?: Change[] }>('GET', `/sync/changes?since=${since}`);
 }

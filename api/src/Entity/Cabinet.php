@@ -12,8 +12,10 @@ use Symfony\Component\Uid\Uuid;
  * Un cabinet « en veille » (remplacement terminé) garde ses jours et ses compteurs, mais ne reçoit plus de nouveaux jours.
  */
 #[ORM\Entity(repositoryClass: CabinetRepository::class)]
-class Cabinet
+class Cabinet implements Synced
 {
+    use SyncFields;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -46,6 +48,11 @@ class Cabinet
         $this->name = trim($name);
         $this->code = mb_strtoupper(trim($code));
         $this->color = mb_strtoupper($color);
+    }
+
+    public static function syncType(): string
+    {
+        return 'cabinet';
     }
 
     public function getId(): Uuid

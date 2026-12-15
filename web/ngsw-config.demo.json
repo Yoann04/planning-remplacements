@@ -33,5 +33,19 @@
     "!/**/*__*/**",
     "!/api/**",
     "!/demo/api/**"
+  ],
+  "dataGroups": [
+    {
+      "name": "polices",
+      "urls": [
+        "https://fonts.googleapis.com/**",
+        "https://fonts.gstatic.com/**"
+      ],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 20,
+        "maxAge": "365d"
+      }
+    }
   ]
 }

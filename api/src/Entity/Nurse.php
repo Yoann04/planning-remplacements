@@ -13,8 +13,10 @@ use Symfony\Component\Uid\Uuid;
  * la date de fin du contrat de remplacement (rappel 5 jours avant, dans l'application et par e-mail).
  */
 #[ORM\Entity(repositoryClass: NurseRepository::class)]
-class Nurse
+class Nurse implements Synced
 {
+    use SyncFields;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -48,6 +50,11 @@ class Nurse
     public function rename(string $name): void
     {
         $this->name = trim($name);
+    }
+
+    public static function syncType(): string
+    {
+        return 'nurse';
     }
 
     public function getId(): Uuid

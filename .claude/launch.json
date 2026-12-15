@@ -25,6 +25,18 @@
         "4200"
       ],
       "port": 4200
+    },
+    {
+      "name": "appli-locale",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "-S",
+        "127.0.0.1:8080",
+        "-t",
+        "web/dist/web/browser",
+        "scripts/serveur-local.php"
+      ],
+      "port": 8080
     }
   ]
 }

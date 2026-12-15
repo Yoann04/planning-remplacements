@@ -18,22 +18,24 @@ import { UiState } from './core/ui.state';
 import { BottomBars } from './shell/bottom-bars';
 import { Login } from './shell/login';
 import { SheetHost } from './shell/sheet-host';
+import { SyncPill } from './shell/sync-pill';
 
 /** Coquille : connexion, puis une colonne façon iPhone (contenu qui défile, barres du bas, message, fenêtre). */
 @Component({
   selector: 'app-root',
-  imports: [Login, MonthView, YearView, WeekView, DayView, ActivityView, CabinetView, BottomBars, SheetHost],
+  imports: [Login, MonthView, YearView, WeekView, DayView, ActivityView, CabinetView, BottomBars, SheetHost, SyncPill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div id="app">
       @if (instance.demo()) { <div class="demo-band" role="note">Démo : données fictives</div> }
+      @if (auth.loggedIn() && store.loaded()) { <app-sync-pill /> }
       <main id="main" #main [class.swipe]="ui.tab() === 'cal'"
             (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)" (touchcancel)="swipeFrom = null">
         @if (!auth.loggedIn()) {
           <app-login />
         } @else if (!store.loaded()) {
           <div class="loading">
-            @if (store.loadError()) { <p>{{ store.loadError() }}</p><button class="btn" (click)="store.load()">Réessayer</button> }
+            @if (store.loadError()) { <p>{{ store.loadError() }}</p><button class="btn" (click)="store.load()">Réessayer</button><button class="btn text" (click)="logout()">Changer de compte</button> }
             @else { <p>Chargement de votre planning…</p> }
           </div>
         } @else if (ui.tab() === 'act') {
@@ -96,11 +98,14 @@ export class App {
     });
     // Échap ferme l'avertissement comme « OK ».
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.ui.notice()) this.ui.closeNotice(); });
-    // Connexion → chargement du planning ; déconnexion (ou jeton expiré) → tout est vidé.
+    // Compte ouvert → copie locale du planning puis synchronisation ; déconnexion volontaire → tout est vidé.
+    // Une session expirée ne vide rien (voir AuthService.expired).
     effect(() => {
       if (this.auth.loggedIn()) void this.store.load();
-      else { this.store.reset(); this.ui.reset(); }
+      else { void this.store.reset(); this.ui.reset(); }
     });
+    // Reconnecté après une session expirée : on envoie tout de suite.
+    effect(() => { if (this.auth.token()) void this.store.sync.sync(); });
     // Le message du bas remonte au-dessus de la barre de sélection.
     effect(() => document.body.classList.toggle('adding', !!this.ui.add() || this.ui.pick().length > 0));
     this.ui.scrollTop = () => this.main().nativeElement.scrollTop;
@@ -110,6 +115,10 @@ export class App {
       const y = this.ui.scrollTo();
       if (y !== null) { this.main().nativeElement.scrollTop = y; this.ui.scrollTo.set(null); }
     });
+  }
+
+  protected logout(): void {
+    this.auth.logout();
   }
 
   protected swipeStart(e: TouchEvent): void {

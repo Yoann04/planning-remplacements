@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { ApiService, CabinetPayload } from './api.service';
+import { CabinetPayload } from './engine';
+import { LocalApi } from './local-api';
 import { dayLabel, longDate } from './dates';
 import { Mutation, NoteScope, Slot, Zone } from './models';
 import { PlanningStore } from './planning.store';
@@ -9,12 +10,13 @@ import { UiState } from './ui.state';
 const n = (r: Mutation, k: string) => Number(r[k] ?? 0);
 
 /**
- * Actions de l'utilisatrice : appel à l'API puis message en français (avec « Annuler » quand c'est possible).
+ * Actions de l'utilisatrice : modification enregistrée sur l'appareil (LocalApi, envoyée ensuite au serveur),
+ * puis message en français (avec « Annuler » quand c'est possible).
  * Les textes reprennent ceux du prototype validé.
  */
 @Injectable({ providedIn: 'root' })
 export class Actions {
-  private api = inject(ApiService);
+  private api = inject(LocalApi);
   private store = inject(PlanningStore);
   private ui = inject(UiState);
   /** Une action est en cours : évite les doubles envois. */

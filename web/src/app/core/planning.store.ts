@@ -1,26 +1,28 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { ApiService } from './api.service';
+import { Injectable, computed, inject } from '@angular/core';
+import { AuthService } from './auth.service';
 import { errorMessage } from './auth.interceptor';
 import { publicHoliday, schoolHoliday } from './holidays';
-import { Cabinet, Mutation, Note, Nurse, PersonalEvent, Planning, SchoolHoliday, Slot, WorkDay, Zone } from './models';
+import { Cabinet, Mutation, Note, Nurse, PersonalEvent, Slot, WorkDay, Zone } from './models';
 import { indexPlanning } from './rules';
+import { SyncService } from './sync.service';
 import { UiState } from './ui.state';
 
-const EMPTY: Planning = { user: { email: '', zone: 'A' }, cabinets: [], nurses: [], days: [], rests: [], notes: [], events: [] };
 const DELETED: Cabinet = { id: '?', name: 'Cabinet supprimé', code: '?', color: '#3B82F6', active: false };
 
-/** Données du planning (signaux) et actions qui passent par l'API. */
+/**
+ * Données du planning (signaux), lues dans la copie de l'appareil (SyncService) : tout fonctionne sans réseau.
+ * Les modifications passent par LocalApi → SyncService (file d'envoi).
+ */
 @Injectable({ providedIn: 'root' })
 export class PlanningStore {
-  private api = inject(ApiService);
   private ui = inject(UiState);
+  private auth = inject(AuthService);
+  readonly sync = inject(SyncService);
 
-  readonly planning = signal<Planning>(EMPTY);
-  readonly holidays = signal<SchoolHoliday[]>([]);
-  readonly loaded = signal(false);
-  readonly loadError = signal('');
-  /** Incrémenté à chaque changement : sert à recharger les compteurs de « Mon activité ». */
-  readonly version = signal(0);
+  readonly planning = this.sync.view;
+  readonly holidays = this.sync.holidays;
+  readonly loaded = this.sync.ready;
+  readonly loadError = this.sync.loadError;
 
   readonly cabinets = computed(() => this.planning().cabinets);
   readonly nurses = computed(() => this.planning().nurses);
@@ -42,31 +44,24 @@ export class PlanningStore {
   cabNotes = (cabId: string): Note[] => this.planning().notes.filter(n => n.scope === 'cabinet' && n.cabinetId === cabId);
   nurseNotes = (nurseId: string): Note[] => this.planning().notes.filter(n => n.scope === 'nurse' && n.nurseId === nurseId);
 
+  /** Ouvre la copie locale du compte connecté et lance la synchronisation. */
   async load(): Promise<void> {
-    this.loadError.set('');
-    try {
-      const [p, h] = await Promise.all([this.api.planning(), this.api.holidays()]);
-      this.setPlanning(p);
-      this.holidays.set(h);
-      this.loaded.set(true);
-    } catch (e) {
-      this.loadError.set(errorMessage(e));
-    }
+    const account = this.auth.account();
+    if (account) await this.sync.start(account);
   }
 
-  reset(): void {
-    this.planning.set(EMPTY);
-    this.loaded.set(false);
+  /** Déconnexion volontaire : la copie locale est effacée. */
+  async reset(): Promise<void> {
+    await this.sync.reset();
   }
 
   /**
-   * Lance une modification. En cas de succès : planning mis à jour et message avec « Annuler ».
-   * En cas d'échec : le message d'erreur est renvoyé (affiché dans la fenêtre) ou montré en bas d'écran.
+   * Lance une modification (enregistrée sur l'appareil, envoyée ensuite). Succès : message avec « Annuler ».
+   * Erreur de saisie : le message est renvoyé (affiché dans la fenêtre) ou montré en bas d'écran.
    */
   async run(call: () => Promise<Mutation>, message: (r: Mutation) => string | null, opts: { inline?: boolean } = {}): Promise<{ ok: boolean; error?: string; result?: Mutation }> {
     try {
       const r = await call();
-      this.setPlanning(r.planning);
       const msg = message(r);
       if (msg) this.ui.toast(msg, r.undoId ?? null);
       return { ok: true, result: r };
@@ -79,11 +74,6 @@ export class PlanningStore {
 
   async undo(id: string): Promise<void> {
     this.ui.hideToast();
-    await this.run(() => this.api.undo(id), () => 'Modification annulée');
-  }
-
-  private setPlanning(p: Planning): void {
-    this.planning.set(p);
-    this.version.update(v => v + 1);
+    this.ui.toast(await this.sync.undo(id) ? 'Modification annulée' : "Cette modification ne peut plus être annulée.");
   }
 }

@@ -12,8 +12,10 @@ use Symfony\Component\Uid\Uuid;
 /** Un jour (ou une demi-journée) de remplacement dans un cabinet. Plusieurs possibles le même jour. */
 #[ORM\Entity(repositoryClass: WorkDayRepository::class)]
 #[ORM\Index(name: 'idx_workday_owner_date', columns: ['owner_id', 'date'])]
-class WorkDay
+class WorkDay implements Synced
 {
+    use SyncFields;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -50,6 +52,16 @@ class WorkDay
         $this->cabinet = $cabinet;
         $this->nurse = $nurse;
         $this->slot = $slot;
+    }
+
+    public static function syncType(): string
+    {
+        return 'workday';
+    }
+
+    public function getOwner(): User
+    {
+        return $this->owner;
     }
 
     public function getId(): Uuid

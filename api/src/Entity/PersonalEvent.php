@@ -16,8 +16,10 @@ use Symfony\Component\Uid\Uuid;
  */
 #[ORM\Entity(repositoryClass: PersonalEventRepository::class)]
 #[ORM\Index(name: 'idx_personal_event_owner_date', columns: ['owner_id', 'date'])]
-class PersonalEvent
+class PersonalEvent implements Synced
 {
+    use SyncFields;
+
     public const DEFAULT_LABEL = 'RDV perso';
 
     #[ORM\Id]
@@ -50,6 +52,16 @@ class PersonalEvent
     {
         $this->slot = $slot;
         $this->label = trim($label) ?: self::DEFAULT_LABEL;
+    }
+
+    public static function syncType(): string
+    {
+        return 'event';
+    }
+
+    public function getOwner(): User
+    {
+        return $this->owner;
     }
 
     public function getId(): Uuid

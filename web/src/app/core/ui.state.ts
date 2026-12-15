@@ -21,7 +21,9 @@ export type Sheet =
   | { type: 'note'; id: string | null; cabinetId?: string }
   | { type: 'event'; id: string }
   | { type: 'contract'; nurseId: string }
-  | { type: 'settings' };
+  | { type: 'settings' }
+  | { type: 'review' }
+  | { type: 'relogin' };
 
 interface Back { tab: Tab; view: View; cur: Date; actCab: string | null; cabPeriod: 'month' | 'year'; cabNurse: string; period: Period; scroll: number }
 

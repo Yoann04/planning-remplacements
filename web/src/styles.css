@@ -314,3 +314,15 @@ button:disabled{opacity:.55;cursor:default}
 .pill{font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap;background:var(--fill);color:var(--ink2)}
 .pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--ferbg);color:var(--danger)}.pill.ok{background:var(--okbg);color:var(--okfg)}
 .notice.warn{border-top-color:var(--warn)}
+/* Mode hors connexion : pastille d'état (en haut), état détaillé (Mon activité, réglages), modifications à revoir */
+.syncpill{flex:none;align-self:center;margin:calc(4px + env(safe-area-inset-top,0px)) 0 0;padding:5px 14px;border-radius:999px;font-size:14px;font-weight:700;border:1.5px solid var(--edge);background:var(--surface);color:var(--ink2);max-width:calc(100% - 32px);text-align:center}
+button.syncpill{min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.syncpill.off{background:var(--fill);color:var(--ink)}
+.syncpill.wait{color:var(--ink)}
+.syncpill.warn{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.syncpill.ok{color:var(--ink2)}
+.syncst{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--ink2)}
+.syncst strong{color:var(--ink)}
+.card.review{display:flex;flex-direction:column;gap:8px}
+.card.review .row{display:flex;gap:8px;flex-wrap:wrap}
+.login.inSheet{padding:0;min-height:0;justify-content:flex-start}

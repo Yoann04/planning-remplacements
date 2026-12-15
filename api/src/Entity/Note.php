@@ -14,8 +14,10 @@ use Symfony\Component\Uid\Uuid;
  * Rappel affiché dans l'interface : ni nom de patient ni information de santé.
  */
 #[ORM\Entity(repositoryClass: NoteRepository::class)]
-class Note
+class Note implements Synced
 {
+    use SyncFields;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -75,6 +77,16 @@ class Note
         $n->nurse = $nurse;
 
         return $n;
+    }
+
+    public static function syncType(): string
+    {
+        return 'note';
+    }
+
+    public function getOwner(): User
+    {
+        return $this->owner;
     }
 
     public function getId(): Uuid
