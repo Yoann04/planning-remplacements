@@ -6,10 +6,10 @@ Format : date — décision — pourquoi. Les règles fonctionnelles validées s
 
 - **Symfony 7.4 LTS** (et non 8.x, pourtant disponible) : le brief demande 6.4 ou 7.x ; 7.4 est la version à support long, la plus durable dans cette fourchette.
 - **Angular 22** (dernière stable), composants autonomes et signaux, sans zone.js (défaut des nouveaux projets).
-- **PHP cible 8.4** (`config.platform.php` dans `composer.json`) : certaines dépendances exigent 8.4 ; l'hébergeur devra le proposer (à vérifier chez AlwaysData).
+- **PHP cible 8.4** (`config.platform.php` dans `composer.json`) : certaines dépendances exigent 8.4 ; l'hébergeur devra le proposer.
 - **Composer lancé via `composer.sh`** : sur ce Mac, Composer plante (segfault) dès qu'il télécharge, parce que la libcurl Homebrew tente HTTP/3 et que la combinaison ngtcp2 + OpenSSL 4.1 plante dans `SSL_set_quic_tls_cbs`. Le script désactive `curl_multi_exec`, ce qui fait passer Composer par les flux PHP (sans HTTP/3). À retirer quand Homebrew aura corrigé curl / ngtcp2.
 - **Tests de l'API sur SQLite** (rapides, jetables). Au démarrage, la base de dev était aussi en SQLite car MySQL local ne démarrait plus (`mysqld` cherchait `libprotobuf-lite.35.1.0.dylib`, supprimée par une mise à jour Homebrew de protobuf) : voir la réparation ci-dessous.
-- **13/11/2026, réparation de MySQL local** (accord de Yoann) : plutôt que `brew reinstall mysql` (qui aurait installé MySQL 26.10, montée de version majeure du dossier de données partagé avec EcoRide et GameZone), installation de `mysql@9.7` (9.7.4, même série, compilée contre le protobuf actuel) et `brew link` de cette version. Sauvegarde préalable : `/opt/homebrew/var/mysql-sauvegarde-2026-11-13`. MySQL a fait seul la mise à niveau 9.7.1 → 9.7.4 ; EcoRide et GameZone intacts. Base `planning` + utilisateur dédié `planning` (mot de passe dans `api/.env.local`). La base de dev est désormais MySQL ; les tests restent sur SQLite. Pas de démarrage automatique : `mysql.server start` après un redémarrage du Mac.
+- **13/11/2026, réparation de MySQL local** (accord de Yoann) : installation de `mysql@9.7` (même série, compilée contre le protobuf actuel) plutôt que `brew reinstall mysql`, qui aurait imposé une montée de version majeure du dossier de données partagé avec d'autres projets. Sauvegarde préalable, autres bases intactes. La base de dev est désormais MySQL, avec un utilisateur dédié ; les tests restent sur SQLite.
 - **Identifiants UUID v7** générés par le serveur : permettent l'annulation à l'identique et ne révèlent pas le nombre de lignes.
 - **Annulation côté serveur** (`UndoLog` + opérations inverses) plutôt qu'un instantané côté front : le serveur reste la seule source de vérité, et l'annulation est testable.
 - **Chaque modification renvoie le planning complet** : un seul appel, zéro désynchronisation ; acceptable vu le volume.
@@ -21,7 +21,7 @@ Format : date — décision — pourquoi. Les règles fonctionnelles validées s
 - **« Mot de passe oublié ? »** : affiche « Demandez à Yoann de vous créer un nouveau mot de passe » (`app:user:create` change le mot de passe d'un compte existant). Pas d'envoi d'e-mail pour l'instant.
 - **Jeton JWT valable 30 jours** : l'application reste ouverte sur le téléphone. « Rester connectée » décoché → jeton oublié à la fermeture.
 - **Déploiement visé : front et API sur le même domaine** (build Angular copié dans `api/public`) : pas de CORS en production, un seul HTTPS.
-- **13/11/2026, mise en ligne sur AlwaysData** : site `projetplanning.alwaysdata.net`, PHP 8.4, MariaDB 11.8. Racine du site = lien `~/www` → `~/planning/api/public` (l'ancien dossier est gardé dans `~/www-origine`). Front compilé sur le Mac et envoyé par `rsync` (le build n'est pas dans git) ; API installée par `git clone` + `composer install --no-dev`. Accès SSH par clé dédiée (`~/.ssh/id_ed25519_alwaysdata`), aucun mot de passe dans le chat ni dans git : `.env.local` est écrit sur le serveur par un script qui demande le mot de passe de la base en masqué et génère les autres secrets.
+- **13/11/2026, mise en ligne** sur un hébergement mutualisé (PHP, MariaDB). Front compilé en local et envoyé séparément (le build n'est pas dans git) ; API installée par `git clone` + `composer install --no-dev`. Accès au serveur par clé dédiée, aucun mot de passe dans le chat ni dans git : `.env.local` est écrit sur le serveur par un script qui demande le mot de passe de la base en masqué et génère les autres secrets.
 
 ## 16/11/2026 — premiers retours de l'utilisatrice
 
@@ -33,9 +33,9 @@ Trois demandes après les premiers jours d'utilisation, traitées dans l'ordre d
 - **3. Cabinets actifs / en veille.** Booléen `active` sur `Cabinet` (vrai par défaut) plutôt qu'une date de fin : c'est ce que l'utilisatrice décrit (« activer / désactiver »), et l'historique reste entier puisque rien n'est supprimé ni déplacé. Route dédiée `PUT /api/cabinets/{id}/active` (annulable) plutôt qu'un champ de plus dans « Enregistrer le cabinet », qui n'est pas annulable. L'interrupteur du formulaire appelle cette route après l'enregistrement. Le serveur refuse un nouveau jour dans un cabinet en veille, y compris en déplaçant un jour existant vers lui ; modifier ou supprimer un jour déjà placé reste possible. Le front garde le cabinet d'un jour qu'on modifie dans les choix, même en veille. Confirmation seulement s'il reste des jours prévus, sans bloquer. La légende ne montre plus que les cabinets ayant des jours dans la période visible (actifs ou non).
 - **Non fait, en attente de l'accord de Yoann** : proposer automatiquement la mise en veille quand le dernier jour prévu est passé.
 - **Correctif d'affichage trouvé en route** : les boutons placés directement dans un écran rétrécissaient (jusqu'à 25 px de haut) dès que la page défilait, parce que les écrans sont des composants en `display: contents`. Règle `#main>*>*{flex-shrink:0}`.
-- **Migration `Version20261116000000`** (`ALTER TABLE cabinet ADD active TINYINT(1) DEFAULT 1 NOT NULL`) : les cabinets existants deviennent actifs, rien d'autre ne change. Vérifiée sur la base MySQL locale (4 cabinets, tous actifs, schéma en phase). En production, la base est **sauvegardée avant** la migration (données réelles), et la migration passe **avant** l'envoi du nouveau front.
+- **Migration `Version20261116000000`** (`ALTER TABLE cabinet ADD active TINYINT(1) DEFAULT 1 NOT NULL`) : les cabinets existants deviennent actifs, rien d'autre ne change. Vérifiée sur la base MySQL locale (cabinets tous actifs, schéma en phase). En production, la base est **sauvegardée avant** la migration (données réelles), et la migration passe **avant** l'envoi du nouveau front.
 - `docs/retours-utilisatrice.md` reste hors du dépôt public (comme `BRIEF.md`) : il cite l'utilisatrice.
-- **Déployé le 16/11 à 9 h 20.** Sauvegarde préalable sur le serveur : `~/sauvegardes/planning-2026-11-16-0920.sql.gz` (script `~/sauvegarde-planning.sh`, qui lit `DATABASE_URL` sans l'afficher ; 9 tables, dump complet). Puis `git pull`, `composer install --no-dev`, migration, vidage du cache, et seulement ensuite le nouveau front. Après coup : 4 cabinets, tous actifs, 126 jours inchangés, schéma en phase.
+- **Déployé le 16/11.** Base sauvegardée avant, puis code, migration, vidage du cache, et seulement ensuite le nouveau front. Après coup : données inchangées, schéma en phase.
 - À faire plus tard : `composer.lock` n'est plus à jour par rapport à `composer.json` depuis le premier commit (avertissement de Composer ; les versions installées ne changent pas). `composer update --lock` le régénère.
 
 ## 16/11/2026 — rendez-vous perso
@@ -67,14 +67,14 @@ Besoin réel : **ne pas accepter un remplacement le jour d'un rendez-vous perso*
 ## 05/12/2026 — instance de démonstration
 
 - **Préalable** : les trois évolutions de `docs/retours-utilisatrice.md` étaient déjà faites et en ligne depuis le 16/11. Leurs migrations sont donc déjà en production : la règle « migration sur la démo d'abord » s'applique à partir de maintenant.
-- **Un second site AlwaysData avec sa propre base** plutôt qu'un compte de démo dans la base de production : aucune donnée réelle ne peut être vue ni effacée depuis la démo, et la démo sert de banc d'essai pour les migrations. La documentation d'AlwaysData confirme : plusieurs sites par compte, chacun avec sa racine et PHP, base supplémentaire sans limite annoncée. Création du site et de la base : depuis l'admin (pas en SSH), donc par Yoann.
+- **Un second site avec sa propre base** plutôt qu'un compte de démo dans la base de production : aucune donnée réelle ne peut être vue ni effacée depuis la démo, et la démo sert de banc d'essai pour les migrations. Création du site et de la base : par Yoann, depuis l'administration de l'hébergeur.
 - **Même code, réglage d'instance** `APP_DEMO=1` (dans le `.env.local` de la démo) plutôt qu'une version à part : bandeau « Démo : données fictives » (front, d'après `/api/health`, public pour s'afficher dès la connexion) et commandes de démo autorisées.
 - **`app:demo:seed` / `app:demo:reset`** (`DemoSeeder`) : données calculées à partir d'aujourd'hui (3 mois passés → 3 mois à venir), déterministes, conformes aux règles (aucun repos sur une période occupée, cabinet en veille sans jour à venir). Garde-fous : refus hors démo (`APP_DEMO`), seul le compte `DEMO_EMAIL` est touché, mot de passe dans `DEMO_PASSWORD` (jamais dans git, 10 caractères minimum). Les fixtures de développement utilisent le même générateur (plus de doublon).
 - **Vérifié en local** sur une base MySQL `planning_demo` séparée : les 3 migrations sur base vierge, schéma en phase, seed, refus du second seed, reset ; la base de développement inchangée ; bandeau visible. 4 tests ajoutés (données, refus, isolation d'un autre compte, refus hors démo, `/api/health`).
-- **Mise en ligne de la démo (05/12, suite)** : un second site AlwaysData avec sa propre adresse s'est révélé impossible gratuitement. `demo-projetplanning.alwaysdata.net` et `demo.projetplanning.alwaysdata.net` sont refusées (« Le domaine alwaysdata.net ne vous appartient pas »), et un second compte Free est refusé (un seul par profil). Yoann ne voulait ni payer ni prendre le moindre risque pour l'application de sa femme : **démo sous `/demo` du même compte**, avec un site AlwaysData à part (`Alias /demo` vers `~/demo/api/public`), le site de l'application restant inchangé. Écartés : un compte de démo dans la base de l'application (données réelles à côté), un domaine payant, un sous-domaine gratuit extérieur (validation de plusieurs jours ou semaines).
-- **Isolation malgré l'adresse partagée** : build `demo` (base `/demo/`, API `/demo/api`, jeton sous `planning.demo.token`, service worker limité à `/demo/`) ; `.htaccess` qui détecte son préfixe (méthode Symfony), identique à la racine ; **utilisateur MySQL dédié** `projetplanning_demo`, sans aucun droit sur la base de l'application (vérifié : accès refusé). L'utilisateur `projetplanning` de l'application n'a pas été modifié (son mot de passe n'était plus connu : on ne l'a pas changé pour ne pas casser l'application).
+- **Mise en ligne de la démo (05/12, suite)** : une adresse à part s'est révélée impossible avec l'offre d'hébergement actuelle. Yoann ne voulait ni payer ni prendre le moindre risque pour l'application de sa femme : **démo sous `/demo` de la même adresse**, servie comme un site séparé, celui de l'application restant inchangé. Écartés : un compte de démo dans la base de l'application (données réelles à côté), un domaine payant, un sous-domaine gratuit extérieur (validation de plusieurs jours ou semaines).
+- **Isolation malgré l'adresse partagée** : build `demo` (base `/demo/`, API `/demo/api`, jeton sous `planning.demo.token`, service worker limité à `/demo/`) ; `.htaccess` qui détecte son préfixe (méthode Symfony), identique à la racine ; **utilisateur de base dédié**, sans aucun droit sur la base de l'application (vérifié : accès refusé). L'utilisateur de l'application n'a pas été modifié.
 - **Vérifié** : relevé de l'application (6 adresses, contenu à l'octet) identique avant et après la création du site et l'installation de la démo ; démo : bandeau dès la connexion, `/api/health` → `demo: true`, connexion, planning fictif affiché, aucun secret servi en HTTP, `app:demo:reset` sur la démo. **Règle « démo d'abord » appliquée** : les 3 migrations passées sur la base de démo, schéma en phase. La production n'a pas été mise à jour (toujours à la version du 16/11).
-- **Reste** : la base de démo est aussi accessible à l'utilisateur `projetplanning` (droit donné à la création, sans risque pour l'application) ; on pourra le retirer dans l'admin. La commande `app:demo:reset` n'a pas été lancée dans le dossier de production pour vérifier son refus (bloquée par précaution) : ce refus est couvert par un test.
+- **Reste** : la commande `app:demo:reset` n'a pas été lancée dans le dossier de production pour vérifier son refus (bloquée par précaution) : ce refus est couvert par un test.
 - **Correctif du 05/12 (accord de Yoann) : la copie hors ligne de l'application captait `/demo`.** Dans un navigateur où l'application avait déjà été ouverte, son service worker (portée `/`) répondait aussi pour `/demo/` et affichait la vraie application au lieu de la démo. Correction : `!/demo/**` dans `navigationUrls` de `web/ngsw-config.json` (application seulement ; la démo garde sa propre configuration). Déploiement minimal : **la version déjà en ligne (`165599d`) recompilée avec cette seule ligne**. Vérifié avant envoi : code de l'écran, styles et `index.html` identiques à l'octet (hors noms de fichiers) ; scénario rejoué deux fois dans un Chrome sans interface (problème reproduit, bandeau « Nouvelle version disponible », puis `/demo/` → démo, l'application toujours disponible hors ligne). Après envoi : seul `ngsw.json` diffère, tout le reste (écran, API, manifeste, démo) répond à l'identique. Aucune donnée ni migration. L'utilisatrice verra « Nouvelle version disponible ».
 - **Compte de démo affiché sur l'écran de connexion (05/12, demande de Yoann)** : encadré « Compte de démonstration » avec l'adresse, un bouton « Copier » et le champ e-mail pré-rempli. L'adresse vient de `DEMO_EMAIL` via `/api/health`, envoyée **sur une démo seulement** ; le mot de passe n'est jamais affiché (« celui fourni avec le lien de la démo »). Service `Instance` partagé avec le bandeau ; test : rien ne s'affiche hors démo, même si le serveur envoyait une adresse. Déployé sur la démo seulement (API et écran) ; l'application n'a pas été touchée (`/api/health` identique, toujours `165599d`).
 - **Simplifié à la demande de Yoann** : l'encadré avec « Copier » faisait double emploi avec le champ déjà pré-rempli. Gardé : le champ e-mail pré-rempli et une ligne de rappel (« Compte de démonstration déjà rempli ci-dessous… »).
@@ -87,10 +87,10 @@ Demande de l'utilisatrice : noter la date de fin de contrat de chaque infirmièr
 - **Aperçu cliquable d'abord** (`prototype/contrats-apercu.html`, publié en privé) pour qu'elle essaie avant tout développement. Rappel choisi par Yoann parmi trois : **dans l'application + par e-mail** (la notification iPhone a été écartée : nettement plus lourde et moins fiable sur iOS).
 - **Modèle** : `contractEnd` (facultatif) sur `Nurse`, plutôt qu'une table de contrats : un contrat en cours par infirmière, la date est simplement mise à jour au renouvellement (annulable). `contractRemindedFor` garde la date pour laquelle l'e-mail est parti : **un seul e-mail par date de fin**, une nouvelle date redéclenche un rappel. Migration `Version20261205000000` (deux colonnes, rien d'existant modifié), **passée d'abord sur la démo** puis vérifiée (schéma en phase).
 - **Rappel dans l'application** : badge « N contrat(s) à renouveler » dans Mon activité, pastilles d'état dans la section, fenêtre à l'ouverture **une fois par jour et par appareil** pour les contrats terminés ou qui finissent dans les 5 jours (ils restent signalés tant que la date n'est pas mise à jour).
-- **E-mail** : commande `app:contracts:remind` lancée chaque jour (tâche planifiée), un e-mail par compte, à l'adresse du compte, sans donnée de santé (prénom, cabinet, date). `--dry-run` pour vérifier. Envoi par le SMTP d'AlwaysData, réglé dans le `.env.local` du serveur.
+- **E-mail** : commande `app:contracts:remind` lancée chaque jour (tâche planifiée), un e-mail par compte, à l'adresse du compte, sans donnée de santé (prénom, cabinet, date). `--dry-run` pour vérifier. Envoi par SMTP, réglé dans le `.env.local` du serveur.
 - **Dépendances** (même jour) : `symfony/mailer` ; correctifs de sécurité Symfony 7.4 (`composer audit` : 11 alertes, toutes corrigées, aucune n'avait d'effet visible sur l'application) ; plateforme PHP déclarée 8.4.1 : `composer.lock` de nouveau valide (point ouvert depuis le 16/11 réglé).
-- **Déployé sur la démo seulement** pour que l'utilisatrice essaie la vraie fonction (données fictives : un contrat dans 4 jours, un terminé). La démo n'envoie aucun e-mail (`null://null`). **Production non mise à jour** : il faudra une boîte d'envoi AlwaysData, la tâche planifiée, la sauvegarde de la base, et relancer `composer dump-env prod` (le `.env.local.php` de production ne connaît pas encore les nouvelles variables).
-- **Production mise à jour le même jour**, après accord de Yoann : base sauvegardée avant (`~/sauvegardes/planning-2026-12-05-1346.sql.gz`), migration passée, données vérifiées intactes. Envoi par la boîte `projetplanning@alwaysdata.net` (seule adresse de l'offre gratuite) : mot de passe choisi par Yoann dans l'admin puis saisi masqué dans un script serveur, jamais dans le chat ni dans git ; `.env.local` et `.env.local.php` en droits 600. E-mail de test bien reçu. Tâche planifiée AlwaysData « Rappels fin de contrat (Planning) » : `app:contracts:remind --env=prod` **tous les jours à 7 h**.
+- **Déployé sur la démo seulement** pour que l'utilisatrice essaie la vraie fonction (données fictives : un contrat dans 4 jours, un terminé). La démo n'envoie aucun e-mail (`null://null`). **Production non mise à jour** : il faudra une boîte d'envoi, la tâche planifiée, la sauvegarde de la base, et relancer `composer dump-env prod` (le `.env.local.php` de production ne connaît pas encore les nouvelles variables).
+- **Production mise à jour le même jour**, après accord de Yoann : base sauvegardée avant, migration passée, données vérifiées intactes. Mot de passe de la boîte d'envoi saisi masqué dans un script serveur, jamais dans le chat ni dans git ; fichiers de configuration lisibles par le seul propriétaire. E-mail de test bien reçu. Rappels lancés **chaque jour** par une tâche planifiée.
 
 ## 07/12/2026 — une demi-journée compte 1
 
@@ -147,7 +147,7 @@ Spécification : `docs/offline-et-securite.md` (hors dépôt public, comme `BRIE
   fonctionner jusqu'au toucher sur « Nouvelle version disponible ».
 - **Migration `Version20261215000000`** : colonnes `rev` et `updated_at` sur les six tables du planning, `sync_rev`,
   `sync_floor`, `settings_rev`, `settings_updated_at` sur le compte, tables `tombstone` et `sync_op`. Aucune donnée existante
-  modifiée (leur `updated_at` prend l'heure de la migration). Vérifiée sur la base MySQL locale (253 jours intacts, schéma en
+  modifiée (leur `updated_at` prend l'heure de la migration). Vérifiée sur la base MySQL locale (données intactes, schéma en
   phase). En production : **sauvegarde de la base avant**, et seulement sur ordre de Yoann.
 - **Testé** : 15 tests API de synchronisation, 24 tests front du moteur et de la file (faux serveur : sans réseau, relance,
   coupure pendant l'envoi, refus, Annuler, deux appareils, session expirée) et essais dans le navigateur, serveur arrêté
@@ -157,7 +157,7 @@ Spécification : `docs/offline-et-securite.md` (hors dépôt public, comme `BRIE
 ## 15/12/2026 — sécurité et préparation à l'ouverture (partie B)
 
 Décision de Yoann : préparer l'ouverture à d'autres utilisatrices **dans le code et les règles seulement** ; ne rien changer
-à l'hébergement AlwaysData, aucun envoi d'e-mails de compte en production. État point par point : `docs/SECURITE.md`.
+à l'hébergement, aucun envoi d'e-mails de compte en production. État point par point : `docs/SECURITE.md`.
 
 - **Jetons : accès court + cookie de renouvellement**, plutôt que garder le jeton de 30 jours dans `localStorage`.
   - Avant : un jeton volé (par exemple par un script injecté) valait 30 jours et ne pouvait pas être révoqué.
@@ -209,17 +209,27 @@ Décision de Yoann : préparer l'ouverture à d'autres utilisatrices **dans le c
 - **Testé** : 102 tests API, 66 tests front ; dans le navigateur : reprise d'une ancienne session, invitation, mot de passe
   trop courant refusé, rechargement sans reconnexion, politique de contenu sans violation, suppression du compte en trois
   temps. **Pas encore sur un vrai iPhone.**
-- **Déployé le 15/12/2026** (accord de Yoann), d'abord sur la démo puis en production. Sauvegardes avant les migrations :
-  `~/sauvegardes/demo/planning-2026-12-15-1242.sql.gz` (démo), `~/sauvegardes/planning-2026-12-15-1243.sql.gz`
-  (`~/sauvegarde-planning.sh`) et `~/sauvegardes/bin-backup/planning-2026-12-15-1243.sql.gz` (`bin/backup`, première
-  utilisation réelle). Puis `git pull`, `composer install --no-dev`, `composer dump-env prod` (nouvelles variables :
-  jeton de 15 minutes, `ACCOUNT_EMAILS=0`), les deux migrations, vidage du cache, nouveau front.
-  Vérifié : HTTP → HTTPS en une redirection (pas de boucle), HSTS et politique de contenu sur la page, politique stricte
-  sur l'API (corrigé pendant l'essai sur la démo : `.htaccess` lisait l'adresse après réécriture, d'où `THE_REQUEST`),
-  cookie de session Secure / HttpOnly / SameSite=Strict limité à `/demo/api/auth` sur la démo, renouvellement et
-  synchronisation sur la démo ; en production : données identiques (1 compte, 4 cabinets, 8 infirmières, 122 jours,
-  51 repos, 5 pense-bêtes, 2 rendez-vous), rappels de fin de contrat toujours configurés, e-mails de compte désactivés.
-  Le navigateur intégré utilisé pour vérifier refuse les service workers des sites distants (même erreur sur l'ancienne
-  version) : le mode hors connexion en ligne reste **à vérifier sur l'iPhone**.
+- **Déployé le 15/12/2026** (accord de Yoann), d'abord sur la démo puis en production, bases sauvegardées avant les
+  migrations (première utilisation réelle de `bin/backup`). Vérifié : HTTP → HTTPS en une redirection (pas de boucle), HSTS
+  et politique de contenu sur la page, politique stricte sur l'API (corrigé pendant l'essai sur la démo : `.htaccess` lisait
+  l'adresse après réécriture, d'où `THE_REQUEST`), cookie de session Secure / HttpOnly / SameSite=Strict limité aux routes
+  de connexion, renouvellement et synchronisation ; en production : données identiques à la sauvegarde, rappels de fin de
+  contrat toujours configurés, e-mails de compte désactivés. Le navigateur intégré utilisé pour vérifier refuse les service
+  workers des sites distants (même erreur sur l'ancienne version) : le mode hors connexion en ligne reste **à vérifier sur
+  l'iPhone**.
 - **15/12/2026, soir** : essais sur l'iPhone de l'utilisatrice (mode avion, application installée) validés par Yoann
   (`docs/tests-hors-connexion.md`). Reste à observer la conservation des données sur plusieurs jours.
+
+## 29/12/2026 — dépendances et dépôt public
+
+- **Branches Dependabot relues une par une**, empilées puis fusionnées dans l'ordre, chacune testée avec les précédentes
+  (tests, audits, recherche de secrets). Des failles publiées depuis le 15/12 bloquaient toutes les vérifications :
+  corrigées en premier (Symfony 7.4.27, validateur d'e-mails, outils de compilation Angular).
+- **Dependabot ne suit pas la règle « Symfony 7.4 »** : il ne lit pas `extra.symfony.require` (réglage de Symfony Flex) et
+  proposait des composants indirects en 8.x (`string`, `http-foundation`, `mime`…), tests verts compris. Versions recalculées
+  avec Composer et Flex : tout reste en 7.4. **À contrôler à chaque proposition PHP**, avant de fusionner.
+- **TypeScript 7 non fusionné** : Angular 22 exige `>=6.0 <6.1`. À reprendre avec une version d'Angular qui l'accepte.
+- **GitHub utilise la version de npm du projet** (`packageManager`) : npm 10, fourni avec Node 22, refusait un fichier
+  `package-lock.json` valide pour npm 11.
+- **Détails d'infrastructure et volumes de données réelles retirés** du journal, du README et des scripts : ils n'apportent
+  rien au lecteur et renseignent inutilement sur le serveur. Ils sont gardés dans un document privé, hors de git.

@@ -1,20 +1,23 @@
 #!/bin/bash
-# Écrit ~/demo/api/.env.local (instance de DÉMO). Les mots de passe sont demandés en masqué et ne sont jamais affichés.
+# Écrit le .env.local d'une instance de DÉMO, sur le serveur : scripts/configurer-demo.sh <dossier api de la démo>
+# Rien n'est écrit en dur : l'adresse et la base sont demandées, les mots de passe aussi (en masqué, jamais affichés).
 set -euo pipefail
-ENV_FILE="$HOME/demo/api/.env.local"
-cd "$HOME/demo/api"
+[ $# -eq 1 ] && [ -f "$1/bin/console" ] || { echo "Usage : $0 <dossier api de la démo>"; exit 1; }
+cd "$1"
+ENV_FILE="$PWD/.env.local"
+if [ -e "$ENV_FILE" ]; then
+  read -rp "$ENV_FILE existe déjà. Le remplacer ? (oui/non) " REP; [ "$REP" = "oui" ] || exit 1
+fi
 
-# Démo servie sous https://projetplanning.alwaysdata.net/demo, base projetplanning_demo.
-HOST="projetplanning.alwaysdata.net"
-DB_NAME="projetplanning_demo"
-DB_USER="projetplanning_demo"   # utilisateur réservé à la démo : aucun accès à la base de l'application
-echo "Base de démo : $DB_NAME (utilisateur $DB_USER)."
+read -rp "Domaine du site (sans https://) : " HOST
+read -rp "Serveur de base de données : " DB_HOST
+read -rp "Nom de la base de démo : " DB_NAME
+read -rp "Utilisateur réservé à la démo (aucun accès à la base de l'application) : " DB_USER
 read -rsp "Mot de passe de l'utilisateur $DB_USER (celui choisi dans l'admin, masqué) : " DB_PASS; echo
 read -rsp "Mot de passe du compte de démo, pour les visiteurs (10 caractères min., masqué) : " DEMO_PASS; echo
 read -rsp "Confirmez-le : " DEMO_PASS2; echo
 [ "$DEMO_PASS" = "$DEMO_PASS2" ] || { echo "Les deux mots de passe sont différents."; exit 1; }
 [ ${#DEMO_PASS} -ge 10 ] || { echo "Mot de passe de démo trop court."; exit 1; }
-DB_HOST="mysql-projetplanning.alwaysdata.net"
 
 VERSION=$(DB_HOST="$DB_HOST" DB_NAME="$DB_NAME" DB_USER="$DB_USER" DB_PASS="$DB_PASS" php -r '
   try { $p = new PDO("mysql:host=".getenv("DB_HOST").";dbname=".getenv("DB_NAME"), getenv("DB_USER"), getenv("DB_PASS"));
@@ -38,4 +41,4 @@ DEMO_EMAIL=demo@planning.test
 DEMO_PASSWORD="${DEMO_PASS}"
 CONF
 chmod 600 "$ENV_FILE"
-echo "OK : .env.local de la démo écrit (base $DB_NAME, serveur $SV). Tu peux revenir dans Claude."
+echo "OK : .env.local de la démo écrit (base $DB_NAME, serveur $SV)."

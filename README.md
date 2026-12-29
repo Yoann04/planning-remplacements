@@ -173,15 +173,14 @@ Chaque infirmière peut avoir une date de fin de contrat (fiche d'un cabinet →
 **5 jours avant** (`ContractRemindCommand::REMIND_DAYS`, `CONTRACT_REMIND_DAYS` côté front) :
 
 - **dans l'application** : badge « à renouveler » dans Mon activité et fenêtre à l'ouverture (une fois par jour) ;
-- **par e-mail** : `php bin/console app:contracts:remind`, à lancer chaque jour (tâche planifiée AlwaysData). Un e-mail par
+- **par e-mail** : `php bin/console app:contracts:remind`, à lancer chaque jour (tâche planifiée du serveur). Un e-mail par
   compte, à l'adresse du compte, un seul par date de fin (une nouvelle date redéclenche un rappel). `--dry-run` affiche sans envoyer.
 
-Réglages dans le `.env.local` du serveur (jamais dans git) : `MAILER_DSN` (SMTP AlwaysData, par ex.
-`smtp://<boîte>:<mot de passe>@smtp-<compte>.alwaysdata.net:587`) et `MAILER_FROM` (adresse d'envoi). Sans eux, aucun e-mail
+Réglages dans le `.env.local` du serveur (jamais dans git) : `MAILER_DSN` (par ex.
+`smtp://<boîte>:<mot de passe>@<serveur SMTP>:587`) et `MAILER_FROM` (adresse d'envoi). Sans eux, aucun e-mail
 ne part (`null://null` par défaut). La démo n'envoie rien.
 
-En production : boîte d'envoi `projetplanning@alwaysdata.net`, tâche planifiée AlwaysData quotidienne à 7 h. Après tout
-changement du `.env.local`, relancer `composer dump-env prod` puis `php bin/console cache:clear --env=prod`.
+Après tout changement du `.env.local` en production, relancer `composer dump-env prod` puis `php bin/console cache:clear --env=prod`.
 
 ## Instance de démonstration
 
@@ -212,28 +211,17 @@ après la sauvegarde de sa base.
 
 En ligne : **https://projetplanning.alwaysdata.net/demo/** (identifiants pré-remplis : toucher « Se connecter »).
 
-Mise en place sur AlwaysData (faite le 05/12/2026). Un second site sous `/demo` du même compte : l'offre gratuite
-n'autorise qu'un compte et aucune autre adresse `alwaysdata.net`. Rien n'est partagé avec l'application à part le début
-de l'adresse :
+La démo est servie sous `/demo` de la même adresse que l'application, comme un site séparé : son propre dossier, sa propre
+base et un **utilisateur de base dédié** sans aucun droit sur celle de l'application. Mise en place :
 
-1. Admin : base `projetplanning_demo` et **utilisateur de base dédié** `projetplanning_demo`, droits sur cette base
-   seulement (aucun accès à la base de l'application, vérifié : MySQL refuse).
-2. Admin : **Web → Sites → Ajouter un site**, PHP, adresse `projetplanning.alwaysdata.net/demo`, racine
-   `/home/projetplanning/demo/api/public`, HTTPS forcé. Le site de l'application n'est pas modifié.
-3. SSH : `git clone` dans `~/demo`, `composer install --no-dev -o` dans `~/demo/api`, écran compilé avec
-   `npm --prefix web run build:demo` (base `/demo/`, API `/demo/api`, jeton gardé sous une autre clé que l'application)
-   et copié dans `~/demo/api/public`.
-4. `scripts/configurer-demo.sh` (copié sur le serveur, lancé par Yoann) écrit `~/demo/api/.env.local` : mots de passe
-   demandés en masqué, autres secrets générés, `APP_DEMO=1`.
-5. Dans `~/demo/api` : `doctrine:migrations:migrate`, `lexik:jwt:generate-keypair`, `app:holidays:import`, `app:demo:seed`.
+1. Créer chez l'hébergeur la base, son utilisateur et le site (racine : `api/public` du dossier de la démo).
+2. `git clone`, `composer install --no-dev -o` dans `api/`, écran compilé avec `npm --prefix web run build:demo`
+   (base `/demo/`, API `/demo/api`) et copié dans `api/public`.
+3. `scripts/configurer-demo.sh <dossier api>` sur le serveur écrit le `.env.local` : mots de passe demandés en masqué, autres
+   secrets générés, `APP_DEMO=1`.
+4. Dans `api/` : `doctrine:migrations:migrate`, `lexik:jwt:generate-keypair`, `app:holidays:import`, `app:demo:seed`.
 
-Mise à jour de la démo (l'application n'est pas touchée) :
-
-```bash
-npm --prefix web run build:demo
-rsync -az --delete --exclude index.php --exclude .htaccess web/dist/web-demo/browser/ <compte>@ssh-<compte>.alwaysdata.net:demo/api/public/
-ssh <compte>@ssh-<compte>.alwaysdata.net 'cd demo && git pull && cd api && composer install --no-dev -o && php bin/console doctrine:migrations:migrate -n && php bin/console cache:clear'
-```
+Mise à jour : comme l'application (ci-dessous), avec `build:demo` et le dossier de la démo.
 
 ## Mise à jour annuelle des vacances scolaires
 
@@ -243,27 +231,26 @@ Compléter `api/data/vacances-scolaires.json` avec les dates officielles (educat
 php bin/console app:holidays:import
 ```
 
-## Déploiement (AlwaysData)
+## Déploiement
 
-En ligne : https://projetplanning.alwaysdata.net — front et API **sur le même domaine** (pas de CORS en production, un seul HTTPS).
-Serveur : PHP 8.4, MariaDB 11.8. Le code est cloné depuis GitHub dans `~/planning`, et `~/www` (racine du site) est un lien vers `~/planning/api/public`.
-`api/public/.htaccess` envoie `/api/*` à Symfony, sert les fichiers existants et renvoie tout le reste vers `index.html`.
+Front et API **sur le même domaine** (pas de CORS en production, un seul HTTPS). Il faut un hébergement PHP 8.4 avec MySQL ou
+MariaDB et un accès SSH ; la racine du site est `api/public`. `api/public/.htaccess` envoie `/api/*` à Symfony, sert les
+fichiers existants et renvoie tout le reste vers `index.html`.
 
-Première installation (déjà faite) :
+Première installation :
 
-1. `git clone` dans `~/planning`, puis `composer install --no-dev --optimize-autoloader` dans `api/`.
-2. `api/.env.local` écrit sur le serveur par un petit script qui demande le mot de passe de la base en masqué et génère `APP_SECRET` / `JWT_PASSPHRASE` (rien ne transite ailleurs), puis `composer dump-env prod`.
+1. `git clone`, puis `composer install --no-dev --optimize-autoloader` dans `api/`.
+2. Écrire `api/.env.local` sur le serveur (jamais dans git), puis `composer dump-env prod`.
 3. `lexik:jwt:generate-keypair`, `doctrine:migrations:migrate`, `app:holidays:import`.
 4. Comptes : `php bin/console app:user:create <e-mail>` en SSH (mot de passe tapé en masqué).
 5. Sur l'iPhone : ouvrir le site dans Safari → Partager → « Sur l'écran d'accueil ».
 
-Mise à jour (s'il y a une nouvelle migration : sauvegarder la base d'abord, voir `DECISIONS.md` du 16/11 ; si
-`api/.env` a de nouvelles variables : relancer `composer dump-env prod` sur le serveur) :
+Mise à jour (s'il y a une nouvelle migration : **sauvegarder la base d'abord**, `php bin/backup`) :
 
 ```bash
 npm --prefix web run build
-rsync -az web/dist/web/browser/ <compte>@ssh-<compte>.alwaysdata.net:planning/api/public/
-ssh <compte>@ssh-<compte>.alwaysdata.net 'cd planning && git pull && cd api && composer install --no-dev -o && composer dump-env prod && php bin/console doctrine:migrations:migrate -n && php bin/console cache:clear'
+rsync -az web/dist/web/browser/ <utilisateur>@<serveur>:<dossier>/api/public/
+ssh <utilisateur>@<serveur> 'cd <dossier> && git pull && cd api && composer install --no-dev -o && composer dump-env prod && php bin/console doctrine:migrations:migrate -n && php bin/console cache:clear'
 ```
 
 Modèle de `api/.env.local` (sans valeur réelle) : [`api/.env.example`](api/.env.example).
