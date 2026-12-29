@@ -48,4 +48,5 @@ Application installée sur l'écran d'accueil, **jamais fait jusqu'ici** :
 
 | Date | Essai | Résultat | Remarques |
 |---|---|---|---|
-| | | | |
+| 15/12/2026 | Essais 1 à 7 sur l'iPhone de l'utilisatrice, application installée, avec Yoann | ✅ | Compte rendu de Yoann : « tous les tests sont validés ». |
+| | Essai 8 (conservation des données après plusieurs jours sans ouvrir l'application) | à confirmer | Demande plusieurs jours : à noter ici au prochain constat. |
