@@ -233,3 +233,6 @@ Décision de Yoann : préparer l'ouverture à d'autres utilisatrices **dans le c
   `package-lock.json` valide pour npm 11.
 - **Détails d'infrastructure et volumes de données réelles retirés** du journal, du README et des scripts : ils n'apportent
   rien au lecteur et renseignent inutilement sur le serveur. Ils sont gardés dans un document privé, hors de git.
+- **Déployé le 29/12/2026** (accord de Yoann), démo puis production, base sauvegardée avant, aucune migration. Vérifié :
+  connexion, renouvellement, synchronisation et écran sur la démo ; en production, données identiques avant et après, aucune
+  faille connue dans les dépendances installées.
